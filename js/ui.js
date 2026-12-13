@@ -279,7 +279,11 @@
     b.addEventListener('click', function () { applyLook(l.id); });
     $('looks').appendChild(b);
   });
-  Object.keys(PALETTES).forEach(function (name) {
+  // The colour fader turns any set round the colour wheel, so the grid only offers sets that differ in more than
+  // hue (brightness, softness, how many colours). The looks keep their own sets in PALETTES.
+  const PALETTE_GRID = ['fault', 'jas', 'sprinkles', 'phosphor', 'x_collage_neon', 'x_cosmos_candy', 'signal', 'lava', 'pinkmelt', 'peachgummy',
+    'lilacgummy', 'gummy', 'x_bubbles_mint', 'x_chrome_mint', 'bluetube', 'x_zebra_cobalt', 'wood', 'a_wax', 'snow', 'a_milk'];
+  PALETTE_GRID.filter(function (name) { return PALETTES[name]; }).forEach(function (name) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch'; b.dataset.v = name;
     b.setAttribute('aria-label', name + ' colours'); b.title = name;
     PALETTES[name].forEach(function (c) { const i = document.createElement('i'); i.style.background = c; b.appendChild(i); });
