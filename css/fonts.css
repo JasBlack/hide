@@ -1,0 +1,5 @@
+/* the family's bundled fonts (OFL, see fonts/): Archivo 800 for the title, IBM Plex Mono for everything else */
+@font-face{font-family:Archivo;font-weight:800;font-display:swap;src:url(../fonts/archivo-800.ttf) format('truetype')}
+@font-face{font-family:'IBM Plex Mono';font-weight:400;font-display:swap;src:url(../fonts/ibm-plex-mono-400.ttf) format('truetype')}
+@font-face{font-family:'IBM Plex Mono';font-weight:500;font-display:swap;src:url(../fonts/ibm-plex-mono-500.ttf) format('truetype')}
+@font-face{font-family:'IBM Plex Mono';font-weight:600;font-display:swap;src:url(../fonts/ibm-plex-mono-600.ttf) format('truetype')}

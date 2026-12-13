@@ -1,0 +1,85 @@
+# HIDE
+
+Pictures you can only see in motion, or only in depth.
+
+HIDE is a free browser tool from [jas.black](https://jas.black) for making illusion reels. It hides a shape, your words or your own picture in a field of pattern, two ways:
+
+- **Motion only:** the picture exists only while the noise moves. Pause it or screenshot it and every frame is plain noise.
+- **Magic eye:** an animated stereogram. Relax your eyes until the two dots become three and the picture lifts off the pattern.
+
+Takes render frame by frame and save as MP4 (or WebM), ready for Instagram at 720 × 1280, or 1080 × 1920 with HD on. Everything runs in the browser and nothing is uploaded.
+
+Made by Jas Black. If you post something made with it, tag [@jas___black](https://instagram.com/jas___black).
+
+## Run it
+
+No build step and no install: plain HTML, CSS and JavaScript.
+
+- Serve the folder, for example `python3 -m http.server`, and open http://localhost:8000, or
+- open `index.html` straight from disk in Chrome or Edge.
+
+The interface fonts and the MP4 library are bundled, so the tool keeps working offline. Only the title fonts used inside the reels come from Google Fonts.
+
+## Put it online
+
+The page is set up for **hide.jas.black**:
+
+- `og:image` in `index.html` points at `https://hide.jas.black/og.png`.
+- The sign-up in the eye menu posts to `jas.black/subscribe.php`, which answers any `https://*.jas.black` origin. On another domain, add that domain to `subscribe.php` first, or the sign-up only shows its error note.
+
+GitHub Pages serves the repository as it is (no build step):
+
+1. Settings › Pages › Source: "Deploy from a branch", branch `main`, folder `/ (root)`.
+2. The `CNAME` file already holds `hide.jas.black`. At your DNS host, add a CNAME record for `hide` pointing at `jasblack.github.io`.
+3. Once the certificate is issued, tick "Enforce HTTPS".
+
+`.nojekyll` tells Pages to serve the files untouched.
+
+## The family pieces
+
+HIDE follows the JAS.BLACK tools design kit:
+
+- **Look:** the console look from `css/tokens.css` and `css/tool-ui.css` (case, keys with a ledge, LEDs, segmented trays, faders, pill switches, the dot-grid tile), all in `css/hide.css`. Dark by default; the half-circle key switches to light and the choice is kept.
+- **Top bar:** OPEN, HOLD and RECORD on the left, the title centred, then guide, full screen, light/dark and the eye last.
+- **The eye:** `js/family-eye.js` with `SLUG = 'hide'`. Its menu has Stay in the loop (sign-up: jas.black first, then Kit from the browser), Tip on Ko-fi and jas.black. After the 2nd saved take, and every 5th after that, it shows the "tag @jas___black" note.
+- **Right-click a setting resets it** (`js/right-click-reset.js`).
+- **Key-hint bar** under the stage: space hold, O open, R record, M mode, G guide.
+- **Guide card:** the guide key (or ? on a phone) opens it on the page.
+- **Phones:** the iOS no-zoom script, flat keys with a drop shadow, the title row and action keys pinned with the picture, and one settings tab at a time.
+
+## Files
+
+| Path | What it holds |
+|---|---|
+| `index.html` | The page: top bar, stage, settings panels, guide card |
+| `css/hide.css` | The family look plus HIDE's layout for desktop, tablet and phone |
+| `css/fonts.css`, `fonts/` | Archivo 800 and IBM Plex Mono 400/500/600, with their OFL licences |
+| `js/engine.js` | The renderer: motion-only noise, stereograms, carriers, text and the reel frame |
+| `js/figures.js` | The built-in figures, including the topical shapes, movers and pause games |
+| `js/tiles.js` | Preview pictures for the look tiles, as one embedded sprite |
+| `js/ui.js` | Controls, recording, saving, keys, theme and guide |
+| `js/family-eye.js` | The family eye key and menu |
+| `js/right-click-reset.js` | The family right-click reset |
+| `js/vendor/mp4-muxer.js` | [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) 5.2.2 (MIT, licence alongside) |
+| `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` | The JAS.BLACK eye |
+| `og.png` | The link-preview card (1200 × 630, family layout) |
+| `LICENSE` | MIT with the Commons Clause, for HIDE's own code |
+| `CNAME`, `.nojekyll` | GitHub Pages: the custom domain, and serve the files as they are |
+| `CLAUDE.md` | Notes for working on the code |
+| `tool-icon-hide.png` | HIDE's 96 × 96 tool icon, for the design kit's `logos/tool-icons/` and the tools page |
+
+## How it works in short
+
+Motion only: the hidden shape and the background are filled with the same kind of noise, but the noise inside the shape moves a different way. Any single frame is uniform, so the shape exists only in the difference between frames.
+
+Magic eye: each row repeats a pattern, and the repeat distance shifts where the hidden shape is nearer. Your two eyes fuse neighbouring repeats and read the shift as depth.
+
+## Browser support
+
+Tested in Chrome, which encodes MP4 frame by frame with WebCodecs (Edge uses the same engine). In a browser without WebCodecs it records live for the take length instead, so keep the tab in front. Phone layouts were checked in emulated iPhone 14 and Android sizes, not on real devices.
+
+## Licence
+
+MIT with the Commons Clause, see [LICENSE](LICENSE). You may use, copy, change and share HIDE, including for paid or commercial work made with it. You may not sell the tool itself, or a product or service built substantially on it, without written permission.
+
+The bundled fonts (SIL Open Font License) and mp4-muxer (MIT) keep their own licences, in `fonts/` and `js/vendor/`.

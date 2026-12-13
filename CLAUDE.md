@@ -1,0 +1,48 @@
+# HIDE
+
+Browser illusion tool: hides a shape, words or the user's own picture or video in moving noise ("motion only") or in an animated magic eye stereogram, and records MP4 reels. Live at hide.jas.black. Part of the JAS.BLACK tools family (same design kit as Fault, Snap, Code Painter).
+
+## Tech stack
+
+- **No framework, no build step, no package.json.** Plain HTML, CSS and vanilla JS, served as static files.
+- Canvas 2D rendering. Takes render frame by frame and encode with **WebCodecs** into MP4 via **mp4-muxer 5.2.2** (vendored in `js/vendor/`, MIT). Without WebCodecs it falls back to MediaRecorder (WebM, live).
+- Interface fonts are bundled (`fonts/`: Archivo 800, IBM Plex Mono 400/500/600, OFL). Only the reel title fonts load from Google Fonts.
+- Hosted on GitHub Pages from `main` / root. `CNAME` = hide.jas.black, `.nojekyll` so files are served as-is.
+
+## Files
+
+```
+index.html               page: top bar, stage, settings panels, guide dialog (#guide)
+css/hide.css             family look + HIDE layout (desktop 3 columns, <1180px 2 columns, phones <=600px tabs)
+css/fonts.css, fonts/    bundled fonts with their OFL licences
+js/engine.js             renderer: motion-only noise, stereograms, carriers, text, reel frame, HD (1080x1920)
+js/figures.js            built-in figures: shapes, topical, rebus, movers (mv_*) and pause games
+js/tiles.js              look-tile preview sprite (one big embedded image, ~1.2 MB)
+js/ui.js                 controls, looks, recording/saving, keys, theme, guide, phone layout (placeMode)
+js/family-eye.js         family eye key + menu (SLUG = 'hide'); defines window.jbAfterExport
+js/right-click-reset.js  family: right-click a setting resets it
+js/vendor/mp4-muxer.js   vendored muxer + LICENSE
+og.png, favicons, tool-icon-hide.png   link card and icons
+```
+
+Script order matters (index.html bottom): engine, figures, tiles, ui, family-eye, right-click-reset.
+
+## Things to know
+
+- `window.HIDE_MUXER_URL` (set in index.html) points the muxer at the bundled copy; ui.js falls back to jsDelivr if it is unset.
+- Theme is kept in `localStorage` under `hide.v1.ui` ('light' / 'dark'); wrapped in try/catch.
+- Keys: space hold (freeze), O open, R record, M mode, G guide. The family eye isolates its own keys while focused.
+- Movers draw a red "pause game" outline unless `outline: false` (and `flash: false` for the pause tiles). Turn both off when the hidden shape must stay secret.
+- Test hook: `window.__ghost` = { E (engine: E.p params, E.set(patch)), ui, applyLook(id), setFigure(id), loadArt(file), loadFont, sync(), setPlaying(bool), getTake() }. Uploading via `#file` sets `E.p.source = 'image'`.
+- The eye menu sign-up posts to jas.black/subscribe.php, which only answers `https://*.jas.black` origins.
+
+## Conventions
+
+- British spelling, no em dashes in visible copy, plain short sentences.
+- Family design kit rules: console look (keys with a ledge, LEDs, trays, faders), Inter/Archivo/IBM Plex Mono, dark by default.
+- Nothing is uploaded: everything stays in the browser. Keep it that way.
+- Check after changes: no console errors, no sideways scroll at 1280x720, 1000x760, 390x664 (iPhone 14) and 844x390 landscape; a take records and saves.
+
+## Licence
+
+MIT with the Commons Clause (LICENSE). Vendored fonts and mp4-muxer keep their own licences.
