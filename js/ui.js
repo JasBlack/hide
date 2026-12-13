@@ -267,20 +267,37 @@
     E.set(patch); sync();
   }
 
-  const TILES = window.__HIDDEN_TILES || null;
-  LOOKS.forEach(function (l, i) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'look'; b.dataset.v = l.id;
-    b.dataset.mode = l.patch.mode === 'stereo' ? 'stereo' : 'motion'; b.title = l.name + ': ' + l.note;
-    const pic = document.createElement('i'), k = TILES ? TILES.ids.indexOf(l.id) : -1;
+  let TILES = window.__HIDDEN_TILES || null;
+  // a look's preview: its square in the tile sprite, or its colours as a gradient until the sprite is there
+  function paintTile(pic, l) {
+    const k = TILES ? TILES.ids.indexOf(l.id) : -1;
     if (k >= 0) {
       const rows = Math.ceil(TILES.ids.length / TILES.cols);
+      pic.style.background = '';
       pic.style.backgroundImage = 'url(' + TILES.src + ')'; pic.style.backgroundSize = (TILES.cols * 100) + '% ' + (rows * 100) + '%';
       pic.style.backgroundPosition = ((k % TILES.cols) / Math.max(1, TILES.cols - 1) * 100) + '% ' + (Math.floor(k / TILES.cols) / Math.max(1, rows - 1) * 100) + '%';
     } else pic.style.background = 'linear-gradient(135deg, ' + PALETTES[l.palette].slice(0, 3).join(', ') + ')';
+  }
+  LOOKS.forEach(function (l, i) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'look'; b.dataset.v = l.id;
+    b.dataset.mode = l.patch.mode === 'stereo' ? 'stereo' : 'motion'; b.title = l.name + ': ' + l.note;
+    const pic = document.createElement('i');
+    paintTile(pic, l);
     b.setAttribute('aria-label', l.name); b.appendChild(pic);
     b.addEventListener('click', function () { applyLook(l.id); });
     $('looks').appendChild(b);
   });
+  // the sprite is one big file; if it failed to load (a flaky connection, or a visit mid-deploy), fetch it once more
+  if (!TILES) {
+    const tag = document.createElement('script'); tag.src = 'js/tiles.js?retry=' + Date.now();
+    tag.onload = function () {
+      TILES = window.__HIDDEN_TILES || null; if (!TILES) return;
+      document.querySelectorAll('#looks .look').forEach(function (b) {
+        const l = LOOKS.filter(function (x) { return x.id === b.dataset.v; })[0]; if (l) paintTile(b.querySelector('i'), l);
+      });
+    };
+    document.head.appendChild(tag);
+  }
   // The colour fader turns any set round the colour wheel, so the grid only offers sets that differ in more than
   // hue (brightness, softness, how many colours). The looks keep their own sets in PALETTES.
   const PALETTE_GRID = ['fault', 'jas', 'sprinkles', 'phosphor', 'x_collage_neon', 'x_cosmos_candy', 'signal', 'lava', 'pinkmelt', 'peachgummy',
