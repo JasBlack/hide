@@ -57,7 +57,7 @@ HIDE follows the JAS.BLACK tools design kit:
 - **The eye:** `js/family-eye.js` with `SLUG = 'hide'`. Its menu has Stay in the loop (sign-up: jas.black first, then Kit from the browser), Tip on Ko-fi and jas.black. After the 2nd saved take, and every 5th after that, it shows the "tag @jas___black" note.
 - **Right-click a setting resets it** (`js/right-click-reset.js`).
 - **Key-hint bar** under the stage: space hold, O open, R record, M mode, G guide.
-- **Guide card:** the guide key (or ? on a phone) opens it on the page.
+- **Guide card:** the guide key opens it on the page.
 - **Phones:** the iOS no-zoom script, flat keys with a drop shadow, the title row and action keys pinned with the picture, and one settings tab at a time.
 
 ## Files

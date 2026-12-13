@@ -615,7 +615,7 @@
 
   // ---- boot --------------------------------------------------------------------------------
   E.set({ source: 'figure', figure: FIGS.jaseye ? 'jaseye' : 'eye', levels: 3, text: 'FAULT' });
-  E.set({ title: "There's *something* in this\nPause it and it's gone", sub: '' });
+  E.set({ title: "There’s *something* in this\nPause it and it’s gone", sub: '' });
   applyLook('ghost');
   loadFont('inter');
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {

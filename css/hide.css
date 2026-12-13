@@ -46,13 +46,12 @@ button { cursor: pointer; }
 .brand { display: inline-flex; align-items: center; gap: 10px; margin: 0; font: 800 13px/1 var(--font-title); letter-spacing: .32em; margin-right: -.32em; text-transform: uppercase; white-space: nowrap; cursor: default; }
 .brand::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
 .held .brand::before { background: var(--accent2); box-shadow: 0 0 8px var(--accent2); }
-.forTouch { display: none; }
 
 /* ---- keys ---- */
 .key {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 12px;
   border-radius: var(--r-key); border: 1px solid var(--keyline); background: var(--key); color: var(--text); box-shadow: 0 2px 0 var(--keyshadow);
-  font: 500 10px/1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
+  font: 500 10px/1 var(--font-ui); text-transform: uppercase; white-space: nowrap;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .top .key { height: 34px; }
@@ -210,7 +209,6 @@ select option { background: var(--panel); color: var(--text); }
 }
 @media (max-width: 860px) {
   .transport .lg { display: none; }
-  #guidebtn .forMouse { display: none; } #guidebtn .forTouch { display: inline; }
   .monitor-top .seg { width: auto; flex: 1; }
 }
 
@@ -225,8 +223,7 @@ select option { background: var(--panel); color: var(--text); }
   .top .key { height: 32px; }
   .key.ico { width: 32px; min-width: 32px; }
   #fs { display: none; }
-  #guidebtn { width: 32px; min-width: 32px; padding: 0; }
-  #guidebtn .forMouse { display: none; } #guidebtn .forTouch { display: inline; font-size: 12px; }
+  #guidebtn { padding: 0 9px; }
   .transport .lg { display: none; }
   .readout { display: none; }
   .monitor-top:empty, .monitor-top:not(:has(.seg)) { display: none; }
@@ -283,7 +280,8 @@ select option { background: var(--panel); color: var(--text); }
   }
   .top .m { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 12px; min-width: 0; }
   .top .m .seg { flex: 1; min-width: 0; max-width: 200px; }
-  .top .m .seg button { height: 26px; padding: 0 5px; }
+  .top .m .seg button { height: 26px; padding: 0 4px; gap: 4px; white-space: nowrap; }
+  .brand { letter-spacing: .2em; margin-right: -.2em; }   /* phones: 13px with .2em, the same in every tool */
   .wide-only { display: none; }
   .top .r { grid-column: 2; grid-row: 1; gap: 6px; }
   .top .l { grid-column: 1 / -1; grid-row: 2; }
@@ -344,7 +342,7 @@ select option { background: var(--panel); color: var(--text); }
 .jb-menu-wrap>.jb-eye-btn.jb-eye-btn:hover{border-color:var(--muted,#7a7b80)}
 .jb-menu-wrap>.jb-eye-btn.jb-eye-btn:active,.jb-menu-wrap>.jb-eye-btn.jb-eye-btn[aria-expanded=true]{transform:translateY(1px);background:var(--keyon,#1b1c1e);box-shadow:0 1px 0 var(--keyshadow,#070708),inset 0 1px 3px rgba(0,0,0,.45)}
 .jb-menu-wrap>.jb-eye-btn.jb-eye-btn svg{width:25px;height:25px;flex:none}
-@media (max-width:600px),(hover:none) and (pointer:coarse) and (max-height:500px){.jb-menu-wrap>.jb-eye-btn.jb-eye-btn{width:32px;height:32px;min-width:32px}.jb-menu-wrap>.jb-eye-btn.jb-eye-btn svg{width:24px;height:24px}}
+@media (max-width:600px),(hover:none) and (pointer:coarse) and (max-height:500px){.jb-menu-wrap>.jb-eye-btn.jb-eye-btn{width:32px;height:32px;min-width:32px;box-shadow:0 3px 8px rgba(0,0,0,.45)}.jb-menu-wrap>.jb-eye-btn.jb-eye-btn svg{width:24px;height:24px}}
 /* phone variant used in Snap / Pinch: no ledge, a soft drop shadow
 .jb-menu-wrap>.jb-eye-btn.jb-eye-btn{box-shadow:0 3px 8px rgba(0,0,0,.45)} */
 /* the eye: tentacles sway each on its own beat while the ring turns once every 24 s; the haze breathes */
@@ -382,3 +380,10 @@ a.jb-mi:hover,a.jb-mi:focus-visible{background:var(--key,#222326);outline:none}
 .jb-tag.out{opacity:0;transform:translateY(8px)}
 .jb-tag b{font-weight:800}
 .jb-tag button{background:none;border:0;color:var(--muted,#8a8b90);font:14px/1 'IBM Plex Mono',monospace;cursor:pointer;padding:0 0 0 4px}
+
+/* very narrow phones (360 px Android): keep "magic eye" on one line beside the title */
+@media (max-width: 380px) {
+  .top .m { gap: 8px; }
+  .top .m .seg button { font-size: 9px; letter-spacing: 0; padding: 0 3px; }
+  .top .m .seg button::before { display: none; }
+}

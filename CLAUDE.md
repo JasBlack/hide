@@ -39,7 +39,8 @@ Script order matters (index.html bottom): engine, figures, tiles, ui, family-eye
 ## Conventions
 
 - British spelling, no em dashes in visible copy, plain short sentences.
-- Family design kit rules: console look (keys with a ledge, LEDs, trays, faders), Inter/Archivo/IBM Plex Mono, dark by default.
+- Family design kit rules: console look (keys with a ledge, LEDs, trays, faders), dark by default. IBM Plex Mono for all chrome, Archivo 800 for the title only; Inter only inside the canvas reel titles.
+- Phones: title 13px Archivo 800 with .2em letter-spacing; the guide key reads "guide", never "?".
 - Nothing is uploaded: everything stays in the browser. Keep it that way.
 - Check after changes: no console errors, no sideways scroll at 1280x720, 1000x760, 390x664 (iPhone 14) and 844x390 landscape; a take records and saves.
 
