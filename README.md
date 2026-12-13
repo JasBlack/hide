@@ -2,6 +2,8 @@
 
 Pictures you can only see in motion, or only in depth.
 
+**Use it free at [hide.jas.black](https://hide.jas.black)**
+
 HIDE is a free browser tool from [jas.black](https://jas.black) for making illusion reels. It hides a shape, your words or your own picture in a field of pattern, two ways:
 
 - **Motion only:** the picture exists only while the noise moves. Pause it or screenshot it and every frame is plain noise.
