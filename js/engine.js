@@ -115,9 +115,9 @@
     this.dctx = this.decoy.getContext('2d', { willReadFrequently: true });
     this.p = {
       format: '9:16', levels: 2, density: 1, size: 1, speed: 9, motion: 'drift', angle: 180,
-      carrier: 'sticks', glyphs: 'FAULT', palette: ['#39ff88', '#8b6cff', '#e4e4e1', '#7fd7e9'],
+      carrier: 'sticks', glyphs: 'JAS', palette: ['#39ff88', '#8b6cff', '#e4e4e1', '#7fd7e9'],
       ground: '#000000', balance: 0.5, invert: false, seed: 7, reveal: 0, hd: false,
-      source: 'figure', figure: 'eye', text: 'FAULT', decoyText: '', sway: 1, life: 0,
+      source: 'figure', figure: 'eye', text: 'JAS', decoyText: '', sway: 1, life: 0,
       mode: 'motion', repeat: 104, relief: 0.17, pattern: 'contour', pdrift: 0, guides: true, fresh: true, fat: 4, soft: 4, puff: 0.5, wordtime: 0, title: '', sub: '', tscale: 1, textsize: 1, font: 'archivo', titlesize: 1, titlefont: 'inter', titlestyle: 'plain', accent: '#39ff88', outline: true, flash: true
     };
     this.media = null;          // HTMLImageElement | HTMLVideoElement for image/video sources

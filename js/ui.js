@@ -82,7 +82,7 @@
     a_noodle: ["#e6f0cf", "#9fb78a", "#140f1d", "#7a5aa0"],
     a_knuckle: ["#dcd5ff", "#8f83d8", "#100b22", "#ffffff"]/*end pal_x*/
   };
-  const BASE = { mode: 'motion', carrier: 'sticks', motion: 'drift', speed: 9, angle: 180, life: 0, size: 1, density: 1, decoyText: '', glyphs: 'FAULT',
+  const BASE = { mode: 'motion', carrier: 'sticks', motion: 'drift', speed: 9, angle: 180, life: 0, size: 1, density: 1, decoyText: '', glyphs: 'JAS',
     pattern: 'contour', repeat: 104, relief: 0.16, pdrift: 0, guides: true, fresh: true, puff: 0.5, wordtime: 0 };
   const LOOKS = [
     { id: "ghost", name: "ghost signal", note: "sticks in FAULT colours", palette: "fault", patch: {} },
@@ -320,7 +320,7 @@
   });
   function setFigure(id) { E.set({ source: 'figure', figure: id, levels: FIG_TONES[id] || 2 }); if (FIGS[id] && FIGS[id].patch) E.set(FIGS[id].patch); sync(); }
   // loop length: speed a figure up or down so one loop lasts exactly 3 or 6 seconds
-  const LOOPS = {"cctv": 8, "scroll": 7.5, "robot": 6.5, "flood": 8, "bear": 8, "strings": 8, "seeme": 8, "vote": 6, "fist": 6, "censor": 7, "spider": 7, "shark": 8, "peach": 6, "aubergine": 6, "kiss": 6, "pole": 7, "streaker": 6, "pants": 6, "flasher": 6, "devil": 6, "hand": 7, "roach": 7, "dino": 6, "banana": 7, "ghost": 2.5, "boo": 4, "cat": 5, "ufo": 6, "peek": 5, "bounce": 8, "pong": 6, "heart": 3, "jaseye": 5, "goat": 2, "skull": 2.5, "finger": 2.5, "bum": 4};
+  const LOOPS = {"cctv": 8, "scroll": 7.5, "robot": 6.5, "flood": 8, "bear": 8, "strings": 8, "vote": 6, "fist": 6, "censor": 7, "spider": 7, "shark": 8, "aubergine": 6, "kiss": 6, "pole": 7, "flasher": 6, "devil": 6, "hand": 7, "roach": 7, "dino": 6, "banana": 7, "ghost": 2.5, "boo": 4, "cat": 5, "ufo": 6, "peek": 5, "bounce": 8, "pong": 6, "heart": 3, "jaseye": 5, "goat": 2, "skull": 2.5, "finger": 2.5, "bum": 4};
   function applyLoop() {
     const n = +$('looplen').value, L = (FIGS[E.p.figure] || {}).loop || LOOPS[E.p.figure];
     E.set({ tscale: n > 0 && L ? L / n : 1 });
@@ -614,7 +614,7 @@
   placeMode();
 
   // ---- boot --------------------------------------------------------------------------------
-  E.set({ source: 'figure', figure: FIGS.jaseye ? 'jaseye' : 'eye', levels: 3, text: 'FAULT' });
+  E.set({ source: 'figure', figure: FIGS.jaseye ? 'jaseye' : 'eye', levels: 3, text: 'JAS' });
   E.set({ title: "There’s *something* in this\nPause it and it’s gone", sub: '' });
   applyLook('ghost');
   loadFont('inter');

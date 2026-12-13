@@ -74,7 +74,8 @@ HIDE follows the JAS.BLACK tools design kit:
 | `js/family-eye.js` | The family eye key and menu |
 | `js/right-click-reset.js` | The family right-click reset |
 | `js/vendor/mp4-muxer.js` | [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) 5.2.2 (MIT, licence alongside) |
-| `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` | The JAS.BLACK eye |
+| `favicon.svg`, `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` | HIDE's icon: two ghosts, purple and green, that overlap into a white one, the way a magic eye fuses two pictures into three |
+| `site.webmanifest` | App name and icons for installing the page |
 | `og.png` | The link-preview card (1200 × 630, family layout) |
 | `LICENSE` | MIT with the Commons Clause, for HIDE's own code |
 | `CNAME`, `.nojekyll` | GitHub Pages: the custom domain, and serve the files as they are |

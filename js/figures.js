@@ -1597,7 +1597,7 @@
   };
 })(window.MotionOnly.FIGURES);
 
-// Fun figures, set D: seeme (the one nobody stops for), vote (ballot into the box), fist (raised fists),
+// Fun figures, set D: vote (ballot into the box), fist (raised fists),
 // censor (bars over mouth and eyes), spider (drops in and lunges), shark (fin, then jaws).
 // White = figure, #8a8a8a = one half-height element (walkers, sea), black = holes and separating gaps.
 // Everything is authored in units of S = min(w, h) around the frame centre and kept inside the central
@@ -1638,76 +1638,6 @@
     c.beginPath(); c.rect(-E.X, E.top - 1, 2 * E.X, E.bot - E.top + 2); c.clip();
     return E;
   }
-
-  // -------------------------------------------------------------------- seeme
-  // A grey passer-by: striding legs, swinging arms, torso. The head only appears when the frame is tall
-  // enough to hold it; in a square frame the torso simply runs out of the top.
-  function walker(c, x, gy, top, f, dir) {
-    var hipY = gy - 0.5 + 0.015 * Math.cos(2 * f), shY = hipY - 0.44, i, th, bend, kx, ky, fx, fy;
-    c.fillStyle = GREY; c.strokeStyle = GREY;
-    c.lineWidth = 0.11;
-    for (i = 0; i < 2; i++) {
-      th = 0.46 * Math.sin(f + i * PI); bend = 0.75 * Math.max(0, Math.cos(f + i * PI));
-      kx = x + dir * Math.sin(th) * 0.26; ky = hipY + Math.cos(th) * 0.26;
-      fx = kx + dir * Math.sin(th - bend) * 0.26; fy = ky + Math.cos(th - bend) * 0.26;
-      c.beginPath(); c.moveTo(x, hipY); c.lineTo(kx, ky); c.lineTo(fx, fy); c.lineTo(fx + dir * 0.07, fy + 0.012); c.stroke();
-    }
-    c.lineWidth = 0.085;
-    for (i = 0; i < 2; i++) {
-      th = 0.42 * Math.sin(f + (i + 1) * PI);
-      kx = x + dir * Math.sin(th) * 0.22; ky = shY + 0.06 + Math.cos(th) * 0.22;
-      c.beginPath(); c.moveTo(x, shY + 0.06); c.lineTo(kx, ky);
-      c.lineTo(kx + dir * Math.sin(th + 0.4) * 0.2, ky + Math.cos(th + 0.4) * 0.2); c.stroke();
-    }
-    if (top < shY - 0.34) {            // room for a head
-      rrect(c, x - 0.115, shY, 0.23, hipY + 0.05 - shY, 0.09); c.fill();
-      c.lineWidth = 0.1; line(c, x, shY + 0.05, x + dir * 0.015, shY - 0.17);
-      disc(c, x + dir * 0.015, shY - 0.19, 0.12);
-    } else {
-      rrect(c, x - 0.115, top - 0.3, 0.23, hipY + 0.05 - top + 0.3, 0.09); c.fill();
-    }
-  }
-  // The sitter: origin on the ground under the hips, facing left, knees up, arms round the shins.
-  // g = outline growth for the black halo pass; up = head lift 0..1; eye = eye opening 0..1.
-  function sitter(c, col, g, up, eye) {
-    var shx = -0.04 + 0.02 * up, shy = -0.27 - 0.02 * up;
-    c.fillStyle = col; c.strokeStyle = col;
-    c.lineWidth = 0.19 + 2 * g; line(c, 0.03, -0.1, shx, shy);                     // back
-    c.lineWidth = 0.03 + 2 * g;                                                    // fill between back, knee and hip
-    c.beginPath(); c.moveTo(0.03, -0.1); c.lineTo(shx, shy - 0.03); c.lineTo(-0.19, -0.25); c.closePath(); c.fill(); c.stroke();
-    c.lineWidth = 0.105 + 2 * g; line(c, 0, -0.075, -0.19, -0.25);                 // thigh
-    c.lineWidth = 0.09 + 2 * g;                                                    // shin and foot
-    c.beginPath(); c.moveTo(-0.19, -0.25); c.lineTo(-0.26, -0.05); c.lineTo(-0.34, -0.045); c.stroke();
-    c.lineWidth = 0.08 + 2 * g; line(c, shx - 0.01, shy - 0.01, -0.25, -0.17);     // arm round the shins
-    var hx = -0.15 + 0.1 * up, hy = -0.355 - 0.095 * up;
-    oval(c, hx, hy, 0.155 + g, 0.14 + g, -0.5 * (1 - up));
-    if (!g && eye > 0.02) {
-      c.fillStyle = BLACK;
-      oval(c, hx - 0.07, hy + 0.012, 0.048, 0.052 * eye);
-      oval(c, hx + 0.07, hy + 0.012, 0.048, 0.052 * eye);
-    }
-  }
-  var WALK = [0.1, 1, 1.25, -1, 2.4, 1];      // start time (s), direction
-  F.seeme = {
-    label: 'see me', loop: 8,
-    draw: function (c, w, h, t) {
-      var T = phase(t, this.loop) * this.loop, i, u, X0, x, dir, D = 2.8;
-      c.save();
-      var E = stage(c, w, h, 0), gy = E.bot - 0.04;
-      X0 = E.X + 0.3;
-      for (i = 0; i < WALK.length; i += 2) {
-        u = (T - WALK[i]) / D;
-        if (u <= 0 || u >= 1) continue;
-        dir = WALK[i + 1]; x = dir * (2 * u - 1) * X0;
-        walker(c, x, gy, E.top, TAU * (2 * X0 * u) / 0.92 + i * 0.9, dir);
-      }
-      var up = ss(T, 5.35, 5.95) - ss(T, 7.2, 7.8), eye = ss(T, 5.85, 6.05) - ss(T, 7.1, 7.3);
-      c.translate(0.25, gy);
-      sitter(c, BLACK, 0.06, up, 0);
-      sitter(c, WHITE, 0, up, eye);
-      c.restore();
-    }
-  };
 
   // -------------------------------------------------------------------- vote
   F.vote = {
@@ -1929,9 +1859,8 @@
   };
 })(window.MotionOnly.FIGURES);
 
-// Fun figures, set E (cheeky, emoji-level): peach (gets a slap and wobbles), aubergine (droops and boings back),
-// kiss (lips blow a heart), pole (spin, invert, flip back), streaker (censor star, policeman in pursuit),
-// pants (trousers drop, heart boxers).
+// Fun figures, set E (cheeky, emoji-level): aubergine (droops and boings back),
+// kiss (lips blow a heart), pole (spin, invert, flip back).
 // White = figure, #8a8a8a = one half-height element, black = holes. Authored in units of S = min(w, h), centred,
 // everything inside |x| <= 0.4 S. Limbs >= 0.07 S, holes >= 0.09 S.
 (function (F) {
@@ -1987,60 +1916,6 @@
     }
     c.closePath(); c.fill();
   }
-
-  // ------------------------------------------------------------------ peach
-  // Two gentle hops, then a hand swings in from the right and slaps it. It wobbles like jelly, settles, hops again.
-  function slapHand(c) {      // origin: palm centre, fingers toward -y, wrist toward +y
-    var i, a;
-    limb(c, 0, 0.04, 0, 0.13, 0.085);
-    for (i = -1; i <= 1; i++) { a = i * 0.72; limb(c, 0, 0, Math.sin(a) * 0.17, -Math.cos(a) * 0.17, 0.064); }
-    limb(c, 0, 0.01, 0.11, 0.0, 0.064);
-    disc(c, 0, 0, 0.082);
-  }
-  F.peach = {
-    label: 'peach slap', loop: 6,
-    draw: function (c, w, h, t) {
-      var T = time(t, this.loop), S = Math.min(w, h), TS = 2.85;
-      var hopOn = T < 2 || T >= 5;
-      var hop = hopOn ? Math.sin(PI * (T - Math.floor(T))) : 0;
-      var env = 1 - ss(T, 2.0, 2.3) + ss(T, 4.85, 5.0);
-      var sq = 0.07 * Math.cos(TAU * T) * env;                     // squash on landing, stretch at the top
-      var tau = T - TS, k = 0, sx = 1 + sq, sy = 1 - sq, wob = 0, push = 0;
-      if (tau > 0 && tau < 2.2) {
-        var e = Math.exp(-1.25 * tau) * (1 - ss(tau, 1.5, 2.15)) * ss(tau, 0, 0.07), ph = TAU * 1.7 * tau;
-        wob = e * Math.cos(ph);
-        k = 0.34 * wob;
-        sx -= 0.13 * e * Math.cos(ph * 1.5 + 0.3); sy += 0.11 * e * Math.cos(ph * 1.5 + 0.3);
-        push = -0.035 * e * Math.cos(ph * 0.5);
-      }
-      c.save(); c.translate(w / 2, h / 2); c.scale(S, S);
-      c.fillStyle = WHITE; c.strokeStyle = WHITE;
-      // the peach, anchored at its base so it shears and squashes like jelly
-      c.save();
-      c.translate(-0.075 + push, 0.37 - 0.08 * hop);
-      c.transform(1, 0, k, 1, 0, 0); c.scale(sx, sy);
-      c.translate(0, -0.265);
-      // leaf (leans away to the left, flops with the wobble)
-      c.save(); c.translate(-0.05, -0.17); c.rotate(-0.7 - 0.5 * wob + 0.12 * Math.sin(TAU * T) * env);
-      c.beginPath(); c.moveTo(0, 0.03); c.quadraticCurveTo(-0.14, -0.1, 0, -0.25); c.quadraticCurveTo(0.14, -0.1, 0, 0.03); c.fill();
-      c.restore();
-      disc(c, -0.12, -0.02, 0.185); disc(c, 0.12, -0.02, 0.185); disc(c, 0, 0.06, 0.205);
-      // cleft: a fat curved wedge cut down from the top
-      c.fillStyle = BLACK;
-      c.beginPath(); c.moveTo(-0.055, -0.3); c.lineTo(0.06, -0.3);
-      c.quadraticCurveTo(0.085, -0.04, 0.0, 0.14); c.quadraticCurveTo(-0.03, -0.05, -0.055, -0.3); c.fill();
-      c.restore();
-      // the hand
-      if (T > 2.0 && T < 4.3) {
-        var hx = kf(T, [2.0, 0.95, 2.5, 0.3, 2.72, 0.315, 2.85, 0.285, 3.05, 0.285, 3.4, 0.305, 3.75, 0.305, 4.3, 0.95]);
-        var hy = kf(T, [2.0, -0.12, 2.5, -0.17, 2.72, -0.2, 2.85, 0.06, 3.05, 0.06, 3.4, -0.1, 3.75, -0.1, 4.3, -0.14]);
-        var hr = kf(T, [2.0, 0.3, 2.5, 0.2, 2.72, 0.42, 2.85, -0.62, 3.05, -0.62, 3.4, -0.1, 3.75, -0.1, 4.3, 0.3]);
-        c.fillStyle = WHITE;
-        c.save(); c.translate(hx, hy); c.rotate(hr); slapHand(c); c.restore();
-      }
-      c.restore();
-    }
-  };
 
   // ------------------------------------------------------------------ aubergine
   // Stands tall, slowly droops over to the right, hangs limp, then boings back upright and wobbles to rest.
@@ -2177,135 +2052,6 @@
     }
   };
 
-  // ------------------------------------------------------------------ streaker
-  // Side view, running on the spot to the right. Origin of a runner = hip. ph = stride phase.
-  var TH = 0.125, SH = 0.125, UA = 0.1, FA = 0.095, TL = 0.2;
-  function runLeg(c, ph) {
-    var al = 0.3 + 0.9 * Math.sin(ph), be = 0.2 + 1.3 * (0.5 + 0.5 * Math.cos(ph - 0.4));
-    var kx = TH * Math.sin(al), ky = TH * Math.cos(al);
-    limb2(c, 0, 0.02, kx, ky + 0.02, kx + SH * Math.sin(al - be), ky + 0.02 + SH * Math.cos(al - be), 0.082);
-  }
-  function runArm(c, sx, sy, ph, amp) {
-    var g = -amp * Math.sin(ph), ex = sx + UA * Math.sin(g), ey = sy + UA * Math.cos(g);
-    limb2(c, sx, sy, ex, ey, ex + FA * Math.sin(g + 1.45), ey + FA * Math.cos(g + 1.45), 0.07);
-  }
-  F.streaker = {
-    label: 'streaker', loop: 6,
-    draw: function (c, w, h, t) {
-      var T = time(t, this.loop), S = Math.min(w, h), ph = TAU * T / 0.75;
-      var slip = ss(T, 2.55, 2.85) - (T > 3.95 ? Math.min(1.25, outBack(seg(T, 3.95, 4.2), 2.2)) : 0);
-      var grab = ss(T, 3.45, 3.8) - ss(T, 4.2, 4.5);
-      var gain = ss(T, 2.4, 3.7) - ss(T, 4.3, 5.7);
-      var jolt = Math.sin(PI * seg(T, 3.3, 3.65));
-      var lean = 0.2, i, sx, sy, hx, hy;
-      c.save(); c.translate(w / 2, h / 2 + 0.03 * S); c.scale(S, S);
-      // --- policeman (half height), behind
-      var cph = ph * 1 + 2.1, cx = -0.215 + 0.1 * gain + 0.012 * Math.sin(TAU * T / 3), cy = 0.135 + 0.014 * Math.cos(2 * cph);
-      c.save(); c.translate(cx, cy);
-      c.fillStyle = GREY; c.strokeStyle = GREY;
-      sx = (TL - 0.03) * Math.sin(lean); sy = -(TL - 0.03) * Math.cos(lean);
-      runLeg(c, cph + PI); runLeg(c, cph);
-      runArm(c, sx, sy, cph + PI, 0.8);
-      limb(c, 0, -0.01, TL * Math.sin(lean), -TL * Math.cos(lean), 0.16);
-      disc(c, 0.03, -0.08, 0.095);
-      hx = (TL + 0.1) * Math.sin(lean); hy = -(TL + 0.1) * Math.cos(lean);
-      disc(c, hx, hy, 0.075);
-      // tall helmet with a brim
-      c.save(); c.translate(hx, hy); c.rotate(lean * 0.6);
-      c.beginPath(); c.ellipse(0, -0.02, 0.083, 0.165, 0, PI, TAU); c.fill();
-      c.beginPath(); c.ellipse(0.02, -0.03, 0.125, 0.038, 0, 0, TAU); c.fill();
-      c.restore();
-      // baton arm, shaken harder as he closes in
-      var wv = (0.25 + 0.2 * gain) * Math.sin(2 * cph), ex = sx + UA * Math.sin(2.3), ey = sy + UA * Math.cos(2.3);
-      var bx = ex + FA * Math.sin(2.95 + wv), by = ey + FA * Math.cos(2.95 + wv);
-      limb2(c, sx, sy, ex, ey, bx, by, 0.07);
-      limb(c, bx, by, bx + 0.19 * Math.sin(2.75 + 1.6 * wv), by + 0.19 * Math.cos(2.75 + 1.6 * wv), 0.072);
-      c.restore();
-      // --- the streaker
-      var rx = 0.185 - 0.03 * gain, ry = 0.135 + 0.014 * Math.cos(2 * ph) - 0.04 * jolt;
-      c.save(); c.translate(rx, ry);
-      c.fillStyle = WHITE; c.strokeStyle = WHITE;
-      sx = (TL - 0.03) * Math.sin(lean); sy = -(TL - 0.03) * Math.cos(lean);
-      runLeg(c, ph + PI); runLeg(c, ph);
-      runArm(c, sx, sy, ph + PI, 0.85 * (1 - 0.5 * grab));
-      limb(c, 0, -0.02, TL * Math.sin(lean), -TL * Math.cos(lean), 0.16);
-      disc(c, 0, 0, 0.115);
-      disc(c, (TL + 0.105) * Math.sin(lean + 0.05), -(TL + 0.105) * Math.cos(lean + 0.05), 0.078);
-      // near arm: pumps, or reaches down to grab the star
-      var stx = -0.105 * slip, sty = 0.005 + 0.02 * Math.max(0, slip);
-      var g = -0.85 * Math.sin(ph), e1x = sx + UA * Math.sin(g), e1y = sy + UA * Math.cos(g);
-      var h1x = e1x + FA * Math.sin(g + 1.45), h1y = e1y + FA * Math.cos(g + 1.45);
-      var e2x = sx - 0.11, e2y = sy + 0.07, h2x = stx - 0.02, h2y = sty - 0.05;
-      limb2(c, sx, sy, lerp(e1x, e2x, grab), lerp(e1y, e2y, grab), lerp(h1x, h2x, grab), lerp(h1y, h2y, grab), 0.07);
-      // the censor star
-      c.fillStyle = BLACK;
-      star(c, stx, sty, 0.1, 0.05, -0.55 * slip);
-      c.restore();
-      c.restore();
-    }
-  };
-
-  // ------------------------------------------------------------------ pants
-  // Front view, hands on hips. Trousers drop, heart boxers pop out, a jolt, hands cover up, crouch, haul them back.
-  F.pants = {
-    label: 'trousers down', loop: 6,
-    draw: function (c, w, h, t) {
-      var T = time(t, this.loop), S = Math.min(w, h), s, f;
-      var d = 0;                                                  // 0 = trousers up, 1 = round the ankles
-      if (T >= 1.0 && T < 4.35) { f = seg(T, 1.0, 1.28); d = f * f; }
-      else if (T >= 4.35) d = 1 - outBack(seg(T, 4.35, 4.9), 1.6);
-      var heap = 0.25 * Math.sin(PI * seg(T, 1.28, 1.55));       // the pile squashes as it lands
-      var q = T < 4.3 ? Math.min(1.12, outBack(seg(T, 1.1, 1.5), 2.4)) : 1 - ss(T, 4.4, 4.7);   // boxers puff out
-      var J = Math.sin(PI * seg(T, 2.4, 2.75));                  // the jolt
-      var C = ss(T, 2.45, 2.72) - ss(T, 3.7, 4.0);               // covering up
-      var R = ss(T, 3.7, 4.2) - ss(T, 4.35, 4.75);               // crouch
-      var H = ss(T, 3.75, 4.2) - ss(T, 4.95, 5.45);              // hands on the waistband
-      var dy = -0.055 * J + 0.13 * R, yW = 0.02 + dy;
-      var dc = clamp01(d);
-      var yT = lerp(yW - 0.01, 0.335 + 0.03 * heap, dc) + Math.min(0, d) * 0.3;      // trouser waist
-      var yB = 0.415 + Math.min(0, d) * 0.3;                                           // trouser hems
-      var hw = lerp(0.155, 0.215 + 0.03 * heap, dc), hwT = lerp(0.15, 0.2, dc);
-      var yC = Math.min(yB - 0.03, lerp(yW + 0.14, yT + 0.05, dc));
-      c.save(); c.translate(w / 2, h / 2); c.scale(S, S);
-      c.fillStyle = WHITE; c.strokeStyle = WHITE;
-      // shoes
-      c.beginPath(); c.ellipse(-0.125, 0.45, 0.08, 0.04, 0, 0, TAU); c.fill();
-      c.beginPath(); c.ellipse(0.125, 0.45, 0.08, 0.04, 0, 0, TAU); c.fill();
-      // bare legs (knees knock when covering up, splay in the crouch)
-      var kx = 0.085 - 0.04 * C + 0.1 * R, hem = yW + lerp(0.14, 0.19, clamp01(q));
-      for (s = -1; s <= 1; s += 2) limb2(c, s * 0.095, yW + 0.1, s * kx, (hem + 0.43) / 2 + 0.02, s * 0.095, 0.43, 0.076);
-      // torso and head
-      rrect(c, -0.115, -0.28 + dy, 0.23, yW + 0.03 + 0.28 - dy, 0.07); c.fill();
-      disc(c, 0, -0.375 + dy - 0.01 * J, 0.086);
-      // boxer shorts with two heart holes
-      var qq = clamp01(q), ww = lerp(0.14, 0.195, q), hh = lerp(0.15, 0.255, q);
-      c.beginPath();
-      c.moveTo(-ww, yW - 0.015); c.lineTo(ww, yW - 0.015); c.lineTo(hh, hem); c.lineTo(0.045, hem);
-      c.lineTo(0, hem - 0.045 * qq); c.lineTo(-0.045, hem); c.lineTo(-hh, hem); c.closePath(); c.fill();
-      if (qq > 0.05) {
-        c.fillStyle = BLACK;
-        heart(c, -0.105 * q, yW + 0.075, 0.053 * qq, 0); heart(c, 0.105 * q, yW + 0.075, 0.053 * qq, 0);
-        c.fillStyle = WHITE;
-      }
-      // trousers: two tubes that concertina into a pile
-      c.beginPath();
-      c.moveTo(-hwT, yT); c.lineTo(hwT, yT); c.lineTo(hw, yB); c.lineTo(0.03, yB); c.lineTo(0.03, yC);
-      c.lineTo(-0.03, yC); c.lineTo(-0.03, yB); c.lineTo(-hw, yB); c.closePath();
-      c.lineJoin = 'round'; c.lineWidth = 0.02; c.fill(); c.stroke();
-      // arms: akimbo -> covering -> on the waistband
-      var shy = -0.215 + dy;
-      var ex0 = 0.29, ey0 = -0.09 + dy, hx0 = 0.14, hy0 = 0.0 + dy;
-      var ex1 = 0.2, ey1 = -0.04 + dy, hx1 = 0.04, hy1 = yW + 0.095;
-      var ex2 = 0.275, ey2 = (shy + yT) / 2 + 0.03, hx2 = hwT + 0.005, hy2 = yT + 0.015;
-      var ex = ex0 + (ex1 - ex0) * C + (ex2 - ex0) * H, ey = ey0 + (ey1 - ey0) * C + (ey2 - ey0) * H;
-      var hx = hx0 + (hx1 - hx0) * C + (hx2 - hx0) * H, hy = hy0 + (hy1 - hy0) * C + (hy2 - hy0) * H;
-      for (s = -1; s <= 1; s += 2) {
-        limb2(c, s * 0.1, shy, s * ex, ey, s * hx, hy, 0.072);
-        if (C > 0.3) disc(c, s * hx, hy, 0.05 * C);
-      }
-      c.restore();
-    }
-  };
 })(window.MotionOnly.FIGURES);
 
 // Fun figures, set F: flasher (trench coat, heart inside), devil (waggle, wink, tail), hand (high five, then

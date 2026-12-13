@@ -22,7 +22,7 @@ js/ui.js                 controls, looks, recording/saving, keys, theme, guide, 
 js/family-eye.js         family eye key + menu (SLUG = 'hide'); defines window.jbAfterExport
 js/right-click-reset.js  family: right-click a setting resets it
 js/vendor/mp4-muxer.js   vendored muxer + LICENSE
-og.png, favicons, tool-icon-hide.png   link card and icons
+og.png, favicons, icon-192/512.png, site.webmanifest, tool-icon-hide.png   link card and icons (stereo ghost mark)
 ```
 
 Script order matters (index.html bottom): engine, figures, tiles, ui, family-eye, right-click-reset.
