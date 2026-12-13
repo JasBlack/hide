@@ -116,7 +116,7 @@
     this.p = {
       format: '9:16', levels: 2, density: 1, size: 1, speed: 9, motion: 'drift', angle: 180,
       carrier: 'sticks', glyphs: 'JAS', palette: ['#39ff88', '#8b6cff', '#e4e4e1', '#7fd7e9'],
-      ground: '#000000', balance: 0.5, invert: false, seed: 7, reveal: 0, hd: false,
+      ground: '#000000', balance: 0.5, invert: false, seed: 7, reveal: 0, hd: false, clean: 0.5,
       source: 'figure', figure: 'eye', text: 'JAS', decoyText: '', sway: 1, life: 0,
       mode: 'motion', repeat: 104, relief: 0.17, pattern: 'contour', pdrift: 0, guides: true, fresh: true, fat: 4, soft: 4, puff: 0.5, wordtime: 0, title: '', sub: '', tscale: 1, textsize: 1, font: 'archivo', titlesize: 1, titlefont: 'inter', titlestyle: 'plain', accent: '#39ff88', outline: true, flash: true
     };
@@ -328,10 +328,165 @@
       }
       this._lutKey = K + '|' + p.balance + '|' + p.invert;
     }
+    if ((p.source === 'image' || p.source === 'video') && this.media && +p.clean > 0) { this.cleanSource(data, t); return; }
     const lumC = this.lum;
     for (let i = 0, j = 0; i < lm.length; i++, j += 4) {
       const v = (data[j] * 54 + data[j + 1] * 183 + data[j + 2] * 19) >> 8;
       lm[i] = lut[v]; lumC[i] = lutC[v];
+    }
+  };
+
+  // Box blur for the clean-up: the same result as boxBlur (edges repeat), written to run every frame. Rows slide a
+  // running sum; columns are summed a whole row at a time, so memory is read in order.
+  function boxBlurFast(src, dst, tmp, w, h, R) {
+    const inv = 1 / (2 * R + 1), cs = boxBlurFast.cs && boxBlurFast.cs.length >= w ? boxBlurFast.cs : (boxBlurFast.cs = new Float64Array(w));
+    for (let y = 0; y < h; y++) {
+      const row = y * w, last = row + w - 1; let acc = src[row] * (R + 1);
+      for (let x = 1; x <= R; x++) acc += src[x < w ? row + x : last];
+      for (let x = 0; x < w; x++) {
+        tmp[row + x] = acc * inv;
+        const ai = x + R + 1, ri = x - R;
+        acc += src[ai < w ? row + ai : last] - src[ri > 0 ? row + ri : row];
+      }
+    }
+    for (let x = 0; x < w; x++) cs[x] = tmp[x] * (R + 1);
+    for (let k = 1; k <= R; k++) { const r = (k < h ? k : h - 1) * w; for (let x = 0; x < w; x++) cs[x] += tmp[r + x]; }
+    for (let y = 0; y < h; y++) {
+      const row = y * w, ar = (y + R + 1 < h ? y + R + 1 : h - 1) * w, rr = (y - R > 0 ? y - R : 0) * w;
+      for (let x = 0; x < w; x++) { dst[row + x] = cs[x] * inv; cs[x] += tmp[ar + x] - tmp[rr + x]; }
+    }
+  }
+
+  // Clean-up for the user's own picture or video. Real footage carries grain, fine texture and pixels that hop
+  // between tones from one frame to the next. Moving noise can only carry big calm areas and depth needs clean
+  // edges, so before the tones are cut the picture is smoothed (keeping its edges), stretched to full contrast,
+  // cut in the quiet gaps between its own tones, steadied over time and tidied of specks. All of that runs at half
+  // the tone map's size (the result is smooth anyway); only the final edges are drawn at full size.
+  // p.clean (0 to 1) sets how hard; 0 keeps the raw picture exactly as before.
+  Engine.prototype.cleanSource = function (data, t) {
+    const p = this.p, w = this.mw, h = this.mh, K = p.levels, cl = Math.min(1, Math.max(0, +p.clean));
+    const lw = (w + 1) >> 1, lh = (h + 1) >> 1, n = lw * lh;
+    let S = this._cs;
+    if (!S || S.w !== w || S.h !== h || S.K !== K) {
+      const F = function () { return new Float32Array(n); }, sc = [];
+      for (let k = 0; k < K - 1; k++) sc.push(F());
+      S = this._cs = { w: w, h: h, K: K, y: F(), a: F(), b: F(), c: F(), d: F(), ema: F(), q: F(), band: new Uint8Array(n), prev: new Uint8Array(n), sc: sc,
+        hist: new Float64Array(256), hz: new Float64Array(256), thr: new Float64Array(K), lutQ: new Float32Array(1025),
+        x0: new Int32Array(w), fx: new Float32Array(w), fresh: true };
+      for (let x = 0; x < w; x++) { const u = Math.max(0, (x + 0.5) / 2 - 0.5), i0 = Math.min(lw - 2, u | 0); S.x0[x] = Math.max(0, i0); S.fx[x] = lw > 1 ? Math.min(1, u - S.x0[x]) : 0; }
+    }
+    // a new file, a cut (the video looped or was seeked) or a jump in time starts the steadying afresh
+    const m = this.media, now = m.tagName === 'VIDEO' ? m.currentTime : t, src = m.currentSrc || m.src;
+    if (S.src !== src || !(now >= S.t) || now - S.t > 0.5) S.fresh = true;
+    S.src = src; S.t = now;
+    const fresh = S.fresh, y = S.y, a = S.a, b = S.b, c = S.c, d = S.d, ema = S.ema, q = S.q, band = S.band, prev = S.prev;
+    // luma at half size (each cell is the mean of 2 x 2 tone-map pixels)
+    for (let v = 0; v < lh; v++) {
+      const r0 = 2 * v * w, r1 = Math.min(h - 1, 2 * v + 1) * w;
+      for (let u = 0; u < lw; u++) {
+        const j0 = (r0 + 2 * u) * 4, j1 = (r0 + Math.min(w - 1, 2 * u + 1)) * 4, j2 = (r1 + 2 * u) * 4, j3 = (r1 + Math.min(w - 1, 2 * u + 1)) * 4;
+        y[v * lw + u] = ((data[j0] + data[j1] + data[j2] + data[j3]) * 54 + (data[j0 + 1] + data[j1 + 1] + data[j2 + 1] + data[j3 + 1]) * 183 +
+          (data[j0 + 2] + data[j1 + 2] + data[j2 + 2] + data[j3 + 2]) * 19) / 1024;
+      }
+    }
+
+    // 1. smooth away grain and fine texture but keep real edges: a guided filter (the picture guides itself).
+    //    Where the local spread is small next to eps it flattens; across a strong edge it leaves the picture alone.
+    const sc = Math.min(w, h) / 360, rg = Math.max(1, Math.round((0.75 + 2.25 * cl) * sc)), eps = Math.pow(8 + 30 * cl, 2);
+    boxBlurFast(y, a, b, lw, lh, rg);                                 // a = local mean
+    for (let i = 0; i < n; i++) c[i] = y[i] * y[i];
+    boxBlurFast(c, d, b, lw, lh, rg);                                 // d = local mean of squares
+    for (let i = 0; i < n; i++) { const v = d[i] - a[i] * a[i], k = v / (v + eps); c[i] = k; d[i] = a[i] - k * a[i]; }
+    boxBlurFast(c, a, b, lw, lh, rg); boxBlurFast(d, c, b, lw, lh, rg);
+    // 2. steady it over time, so the still parts of a video stay still
+    const keep = fresh ? 0 : 0.6 * cl;
+    for (let i = 0; i < n; i++) { const v = a[i] * y[i] + c[i]; ema[i] = keep > 0 ? ema[i] * keep + v * (1 - keep) : v; }
+    // 3. stretch the 2nd to 98th percentile to full contrast; the stretch itself eases, so a video does not pump
+    const hist = S.hist; hist.fill(0);
+    for (let i = 0; i < n; i++) { const v = ema[i]; hist[v <= 0 ? 0 : v >= 255 ? 255 : v | 0]++; }
+    let lo = 0, hi = 255, acc = 0;
+    for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= n * 0.02) { lo = v; break; } }
+    acc = 0; for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= n * 0.02) { hi = v + 1; break; } }
+    if (hi - lo < 16) { const mid = (hi + lo) / 2; lo = mid - 8; hi = mid + 8; }      // a flat picture is not blown up into noise
+    if (fresh) { S.lo = lo; S.hi = hi; } else { S.lo += (lo - S.lo) * 0.2; S.hi += (hi - S.hi) * 0.2; }
+    const L0 = S.lo, span = 255 / (S.hi - S.lo);
+    // 4. where to cut: start from equal shares (each tone gets about the same area), then slide each cut into the
+    //    nearest quiet gap of the histogram, so a wide flat wall stays one tone and few pixels sit on a cut
+    const hz = S.hz; hz.fill(0);
+    for (let v = 0; v < 256; v++) if (hist[v]) hz[Math.min(255, Math.max(0, Math.round((v + 0.5 - L0) * span)))] += hist[v];
+    const thr = S.thr, W = 28, near = function (x) { let s = 0; for (let u = -4; u <= 4; u++) s += hz[Math.min(255, Math.max(0, x + u))]; return s; };
+    let k = 0; acc = 0;
+    for (let v = 0; v < 256 && k < K - 1; v++) {
+      acc += hz[v];
+      while (k < K - 1 && acc >= n * (k + 1) / K) {
+        const s0 = near(v); let bestV = v, bestC = Infinity;
+        for (let x = Math.max(1, v - W); x <= Math.min(254, v + W); x++) { const cost = near(x) + 0.5 * s0 * Math.abs(x - v) / W; if (cost < bestC) { bestC = cost; bestV = x; } }
+        thr[k] = fresh ? bestV / 255 : thr[k] + (bestV / 255 - thr[k]) * 0.25;
+        k++;
+      }
+    }
+    for (; k < K - 1; k++) thr[k] = (k + 1) / K;
+    for (let j = 1; j < K - 1; j++) if (thr[j] < thr[j - 1] + 0.02) thr[j] = thr[j - 1] + 0.02;
+    // stretched value -> tone position 0..K: the cuts land on the band edges, then balance and swap work as before
+    const gamma = Math.log(0.5) / Math.log(Math.min(0.98, Math.max(0.02, p.balance))), LN = 1024, lutQ = S.lutQ;
+    for (let i = 0; i <= LN; i++) {
+      const z = i / LN; let j = 0; while (j < K - 1 && z > thr[j]) j++;
+      const z0 = j === 0 ? 0 : thr[j - 1], z1 = j === K - 1 ? 1 : thr[j];
+      let l = Math.pow(Math.min(1, (j + (z1 > z0 ? (z - z0) / (z1 - z0) : 0.5)) / K), gamma); if (p.invert) l = 1 - l;
+      lutQ[i] = l * K;
+    }
+    // 5. cut into tones, with hysteresis: a pixel keeps its tone until the picture has clearly left it
+    const Hy = 0.5 + 0.3 * cl, zs = span * LN / 255;
+    for (let i = 0; i < n; i++) {
+      const z = (ema[i] - L0) * zs, qi = lutQ[z <= 0 ? 0 : z >= LN ? LN : z | 0]; q[i] = qi;
+      let kk = qi >= K ? K - 1 : qi | 0;
+      if (!fresh && kk !== prev[i] && Math.abs(qi - prev[i] - 0.5) < Hy) kk = prev[i];
+      band[i] = kk;
+    }
+    // 6. tidy: each cell takes the tone most of its neighbours have, which drops specks and fills pinholes.
+    //    The shares are kept, and spread back to full size below, so the final edges are smooth.
+    const r2 = Math.max(1, Math.round((0.25 + 1.25 * cl) * sc)), shares = S.sc;
+    for (let kk = 0; kk < K - 1; kk++) {
+      for (let i = 0; i < n; i++) a[i] = band[i] === kk ? 1 : 0;
+      boxBlurFast(a, shares[kk], b, lw, lh, r2);
+    }
+    for (let i = 0; i < n; i++) {
+      let best = 0, bs = shares[0][i], rest = 1 - bs;
+      for (let kk = 1; kk < K - 1; kk++) { const s = shares[kk][i]; rest -= s; if (s > bs) { bs = s; best = kk; } }
+      prev[i] = rest > bs + 1e-6 ? K - 1 : best;
+    }
+    S.fresh = false;
+
+    // 7. back to full size. Inside a calm area all four cells agree and the tone is copied; along an edge the
+    //    shares are blended between cells, so the edge falls between them instead of in 2-pixel steps.
+    //    Depth (stereo) is the smoothed picture drawn part way towards the tidy tones: flat layers with clean edges,
+    //    keeping some of the picture's own shading so a face or a body still has a little roundness.
+    const lm = this.levelMap, lum = this.lum, X0 = S.x0, FX = S.fx, al = 0.6 * cl, f1 = 255 / Math.max(1, K - 1), fq = (1 - al) * 255 / K;
+    for (let yy = 0; yy < h; yy++) {
+      const vv = Math.max(0, (yy + 0.5) / 2 - 0.5), j0 = Math.max(0, Math.min(lh - 2, vv | 0)), fy = lh > 1 ? Math.min(1, vv - j0) : 0;
+      const R0 = j0 * lw, R1 = Math.min(lh - 1, j0 + 1) * lw, row = yy * w;
+      for (let x = 0; x < w; x++) {
+        const fx = FX[x], i00 = R0 + X0[x], i01 = Math.min(i00 + 1, R0 + lw - 1), i10 = R1 + X0[x], i11 = Math.min(i10 + 1, R1 + lw - 1);
+        let kk = prev[i00];
+        if (prev[i01] !== kk || prev[i10] !== kk || prev[i11] !== kk) {
+          const w00 = (1 - fx) * (1 - fy), w01 = fx * (1 - fy), w10 = (1 - fx) * fy, w11 = fx * fy;
+          let bs = -1, rest = 1; kk = 0;
+          for (let j = 0; j < K - 1; j++) {
+            const s = shares[j], v = s[i00] * w00 + s[i01] * w01 + s[i10] * w10 + s[i11] * w11; rest -= v;
+            if (v > bs) { bs = v; kk = j; }
+          }
+          if (rest > bs + 1e-6) kk = K - 1;
+        }
+        lm[row + x] = kk;
+        const ni = fx < 0.5 ? (fy < 0.5 ? i00 : i10) : (fy < 0.5 ? i01 : i11);
+        const v = q[ni] * fq + al * f1 * kk;
+        lum[row + x] = v <= 0 ? 0 : v >= 255 ? 255 : v + 0.5;
+      }
+    }
+    if (p.reveal > 0) {           // "show the source" then shows the cleaned tones, which is what gets hidden
+      const im = this.mctx.createImageData(w, h), px = im.data;
+      for (let i = 0, j = 0; i < lm.length; i++, j += 4) { px[j] = px[j + 1] = px[j + 2] = lm[i] * f1; px[j + 3] = 255; }
+      this.mctx.putImageData(im, 0, 0);
     }
   };
 

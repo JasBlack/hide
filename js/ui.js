@@ -181,6 +181,7 @@
     size: function (v) { return (+v).toFixed(2) + '×'; },
     density: function (v) { return (+v).toFixed(2) + '×'; },
     reveal: function (v) { return Math.round(v * 100) + '%'; },
+    clean: function (v) { return +v > 0 ? Math.round(v * 100) + '%' : 'raw'; },
     repeat: function (v) { return v + ' px'; },
     relief: function (v) { return Math.round(v * 100) + '%'; },
     puff: function (v) { return Math.round(v * 100) + '%'; },
@@ -217,6 +218,7 @@
     $('p-motion').hidden = stereo; $('p-still').hidden = stereo; $('p-depth').hidden = !stereo; $('levelsrow').hidden = stereo;
     $('arthint').hidden = p.pattern !== 'art';
     $('figrow').hidden = p.source !== 'figure';
+    $('cleanrow').hidden = p.source !== 'image' && p.source !== 'video';
     if (document.activeElement !== $('figure')) $('figure').value = p.figure;
     $('state').textContent = ui.playing ? 'LIVE' : (stereo ? 'HELD \u00b7 a stereogram works paused too' : 'HELD \u00b7 this still holds no picture');
     $('textrow').hidden = p.source !== 'text'; $('wordtimerow').hidden = p.source !== 'text'; $('textsizerow').hidden = p.source !== 'text';
@@ -381,7 +383,7 @@
       if (E.media && E.media.tagName === 'VIDEO') E.media.pause();
       mediaURL = url; E.media = el;
       E.set({ source: isVideo ? 'video' : 'image', levels: Math.max(3, E.p.levels) }); sync();
-      say('Source loaded. Bright areas and dark areas now move differently. Try 3 to 5 tones.');
+      say('Source loaded. Bright areas and dark areas now move differently. Try 3 to 5 tones. Clean up smooths grain and flicker.');
     }
     function failed() { URL.revokeObjectURL(url); say('This file would not decode here. MP4 (H.264), WebM, PNG and JPG work.', true); }
     if (isVideo) {
