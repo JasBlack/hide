@@ -13,6 +13,17 @@ Takes render frame by frame and save as MP4 (or WebM), ready for Instagram at 72
 
 Made by Jas Black. If you post something made with it, tag [@jas___black](https://instagram.com/jas___black).
 
+## See it in action
+
+Three reels made with HIDE. Each one hides something you can only see while it moves, then shows how you make your own: upload a photo or video, type some words, or pick a preset. Click a preview for the MP4.
+
+| Pause it | Magic eye | Secret message |
+|:---:|:---:|:---:|
+| [<img src="docs/reels/hide-pause-it.webp" width="240" alt="A shark hidden in moving noise disappears when the video is paused">](docs/reels/hide-pause-it.mp4) | [<img src="docs/reels/hide-magic-eye.webp" width="240" alt="An animated magic eye with a hidden ghost">](docs/reels/hide-magic-eye.mp4) | [<img src="docs/reels/hide-secret-message.webp" width="240" alt="Three words hidden in moving noise, readable only in motion">](docs/reels/hide-secret-message.mp4) |
+| A shark circles in the noise. Pause it and it's gone. | Relax your eyes until the two dots become three. | Screenshot it and you get nothing. |
+
+The hidden shapes need motion, so a still frame of these previews shows only noise. That is the point.
+
 ## Run it
 
 No build step and no install: plain HTML, CSS and JavaScript.
@@ -68,6 +79,7 @@ HIDE follows the JAS.BLACK tools design kit:
 | `LICENSE` | MIT with the Commons Clause, for HIDE's own code |
 | `CNAME`, `.nojekyll` | GitHub Pages: the custom domain, and serve the files as they are |
 | `CLAUDE.md` | Notes for working on the code |
+| `docs/reels/` | The three example reels: animated WebP previews for this page and 720 × 1280 MP4s |
 | `tool-icon-hide.png` | HIDE's 96 × 96 tool icon, for the design kit's `logos/tool-icons/` and the tools page |
 
 ## How it works in short

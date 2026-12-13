@@ -3,3 +3,4 @@ Thumbs.db
 *.mp4
 *.webm
 node_modules/
+!docs/reels/*.mp4
