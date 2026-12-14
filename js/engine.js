@@ -118,7 +118,8 @@
       carrier: 'sticks', glyphs: 'JAS', palette: ['#39ff88', '#8b6cff', '#e4e4e1', '#7fd7e9'],
       ground: '#000000', balance: 0.5, invert: false, seed: 7, reveal: 0, hd: false, clean: 0.5,
       source: 'figure', figure: 'eye', text: 'JAS', decoyText: '', sway: 1, life: 0,
-      mode: 'motion', repeat: 104, relief: 0.17, pattern: 'contour', pdrift: 0, guides: true, fresh: true, fat: 4, soft: 4, puff: 0.5, wordtime: 0, title: '', tscale: 1, textsize: 1, font: 'archivo', titlesize: 1, titlefont: 'inter', titlestyle: 'plain', accent: '#39ff88', outline: true, flash: true
+      mode: 'motion', repeat: 104, relief: 0.17, pattern: 'contour', pdrift: 0, guides: true, fresh: true, fat: 4, soft: 4, puff: 0.5, wordtime: 0, title: '', tscale: 1, textsize: 1, font: 'archivo', titlesize: 1, titlefont: 'inter', titlestyle: 'plain', accent: '#39ff88', outline: true, flash: true,
+      mscale: 1, mrot: 0, mx: 0, my: 0
     };
     this.media = null;          // HTMLImageElement | HTMLVideoElement for image/video sources
     this.frame = 0;
@@ -308,10 +309,16 @@
       c.restore();
     } else if ((p.source === 'image' || p.source === 'video') && this.media) {
       const m = this.media, sw = m.videoWidth || m.naturalWidth || 1, sh = m.videoHeight || m.naturalHeight || 1;
-      const k = Math.max(w / sw, h / sh) * (p.source === 'image' ? 1 + 0.08 * sway : 1);
+      // placement set by the user: size, turn (degrees) and offset (a share of the frame). At size 1 the turned
+      // picture still covers the whole frame; smaller leaves black ground around it.
+      const rot = (+p.mrot || 0) * Math.PI / 180, cs = Math.abs(Math.cos(rot)), sn = Math.abs(Math.sin(rot));
+      const bw = sw * cs + sh * sn, bh = sw * sn + sh * cs;
+      const k = Math.max(w / bw, h / bh) * Math.max(0.05, +p.mscale || 1) * (p.source === 'image' ? 1 + 0.08 * sway : 1);
       const ox = p.source === 'image' ? sway * w * 0.03 * Math.sin(t * 0.8) : 0;
       const oy = p.source === 'image' ? sway * h * 0.03 * Math.sin(t * 1.1 + 1) : 0;
-      try { c.drawImage(m, (w - sw * k) / 2 + ox, (h - sh * k) / 2 + oy, sw * k, sh * k); } catch (e) { /* frame not ready */ }
+      c.save(); c.translate(w / 2 + ox + (+p.mx || 0) * w, h / 2 + oy + (+p.my || 0) * h); if (rot) c.rotate(rot);
+      try { c.drawImage(m, -sw * k / 2, -sh * k / 2, sw * k, sh * k); } catch (e) { /* frame not ready */ }
+      c.restore();
     } else {
       const fig = Engine.FIGURES[p.figure] || Engine.FIGURES.eye;
       c.save();

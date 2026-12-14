@@ -1,6 +1,6 @@
 # HIDE
 
-Browser illusion tool: hides a shape, words or the user's own picture or video in moving noise ("motion only") or in an animated magic eye stereogram, and records MP4 reels. Live at hide.jas.black. Part of the JAS.BLACK tools family (same design kit as Fault, Snap, Code Painter).
+Browser illusion tool: hides a shape, words or the user's own picture or video in moving noise ("noise") or in an animated magic eye stereogram, and records MP4 reels. Live at hide.jas.black. Part of the JAS.BLACK tools family (same design kit as Fault, Snap, Code Painter).
 
 ## Tech stack
 

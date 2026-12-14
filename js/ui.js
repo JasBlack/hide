@@ -186,6 +186,8 @@
     relief: function (v) { return Math.round(v * 100) + '%'; },
     puff: function (v) { return Math.round(v * 100) + '%'; },
     textsize: function (v) { return Math.round(v * 100) + '%'; },
+    mscale: function (v) { return Math.round(v * 100) + '%'; },
+    mrot: function (v) { return Math.round(v) + '°'; },
     titlesize: function (v) { return Math.round(v * 100) + '%'; },
     wordtime: function (v) { return v > 0 ? (+v).toFixed(1) + ' s' : 'auto'; },
     pdrift: function (v) { return (+v).toFixed(1) + ' px/frame'; }
@@ -219,6 +221,8 @@
     $('arthint').hidden = p.pattern !== 'art';
     $('figrow').hidden = p.source !== 'figure';
     $('cleanrow').hidden = p.source !== 'image' && p.source !== 'video';
+    $('placerow').hidden = p.source !== 'image' && p.source !== 'video';
+    canvas.style.touchAction = $('placerow').hidden ? '' : 'none';
     if (document.activeElement !== $('figure')) $('figure').value = p.figure;
     $('state').textContent = ui.playing ? 'LIVE' : (stereo ? 'HELD \u00b7 a stereogram works paused too' : 'HELD \u00b7 this still holds no picture');
     $('textrow').hidden = p.source !== 'text'; $('wordtimerow').hidden = p.source !== 'text'; $('textsizerow').hidden = p.source !== 'text';
@@ -397,7 +401,7 @@
       if (mediaURL) URL.revokeObjectURL(mediaURL);
       if (E.media && E.media.tagName === 'VIDEO') E.media.pause();
       mediaURL = url; E.media = el;
-      E.set({ source: isVideo ? 'video' : 'image', levels: Math.max(3, E.p.levels) }); sync();
+      E.set({ source: isVideo ? 'video' : 'image', levels: Math.max(3, E.p.levels), mscale: 1, mrot: 0, mx: 0, my: 0 }); sync();
       say('Source loaded. Bright areas and dark areas now move differently. Try 3 to 5 tones. Clean up smooths grain and flicker.');
     }
     function failed() { URL.revokeObjectURL(url); say('This file would not decode here. MP4 (H.264), WebM, PNG and JPG work.', true); }
@@ -430,7 +434,73 @@
   $('play').innerHTML = ICON_PAUSE;
   $('play').addEventListener('click', function () { setPlaying(!ui.playing); });
   // a tap or click on the picture freezes it; another lets it run
-  canvas.addEventListener('click', function () { if (!ui.busy) setPlaying(!ui.playing); });
+  canvas.addEventListener('click', function () { if (place.moved) { place.moved = false; return; } if (!ui.busy) setPlaying(!ui.playing); });
+
+  // ---- placing your file: drag to move, wheel to size, shift + wheel to turn, two fingers to pinch and turn ----
+  const place = { pts: new Map(), moved: false, start: null };
+  function placing() { return (E.p.source === 'image' || E.p.source === 'video') && E.media && !ui.busy; }
+  function clampPlace(patch) {
+    if ('mscale' in patch) patch.mscale = Math.min(3, Math.max(0.3, patch.mscale));
+    if ('mrot' in patch) { let r = patch.mrot % 360; if (r > 180) r -= 360; if (r < -180) r += 360; patch.mrot = r; }
+    if ('mx' in patch) patch.mx = Math.min(1, Math.max(-1, patch.mx));
+    if ('my' in patch) patch.my = Math.min(1, Math.max(-1, patch.my));
+    return patch;
+  }
+  function setPlace(patch) { E.set(clampPlace(patch)); sync(); }
+  // how far one screen pixel moves the picture, as a share of the hidden picture's width and height
+  function perPx() {
+    const r = canvas.getBoundingClientRect(), k = canvas.width / (r.width || 1), hk = E.hdScale ? E.hdScale() : 1;
+    const pw = E.p.format === 'reel' ? E.W * hk : canvas.width, ph = E.p.format === 'reel' ? E.H * hk : canvas.height;
+    return [k / pw, k / ph];
+  }
+  function twoFinger() {
+    const a = Array.from(place.pts.values()); if (a.length < 2) return null;
+    const dx = a[1].x - a[0].x, dy = a[1].y - a[0].y;
+    return { d: Math.hypot(dx, dy) || 1, ang: Math.atan2(dy, dx) * 180 / Math.PI, cx: (a[0].x + a[1].x) / 2, cy: (a[0].y + a[1].y) / 2 };
+  }
+  function grab() {
+    const f = twoFinger(), a = Array.from(place.pts.values())[0];
+    place.start = { p: { mscale: E.p.mscale, mrot: E.p.mrot, mx: E.p.mx, my: E.p.my }, f: f, x: f ? f.cx : a.x, y: f ? f.cy : a.y };
+  }
+  canvas.addEventListener('pointerdown', function (e) {
+    if (!placing() || e.button > 0) return;
+    place.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); place.moved = false;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* fine without */ }
+    grab();
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!place.pts.has(e.pointerId) || !place.start) return;
+    place.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const s = place.start, f = twoFinger(), cx = f ? f.cx : e.clientX, cy = f ? f.cy : e.clientY;
+    if (!place.moved && Math.hypot(cx - s.x, cy - s.y) < 6 && !(f && s.f && Math.abs(f.d - s.f.d) > 6)) return;
+    place.moved = true;
+    const u = perPx(), patch = { mx: s.p.mx + (cx - s.x) * u[0], my: s.p.my + (cy - s.y) * u[1] };
+    if (f && s.f) { patch.mscale = s.p.mscale * f.d / s.f.d; patch.mrot = s.p.mrot + (f.ang - s.f.ang); }
+    setPlace(patch);
+  });
+  function lift(e) {
+    if (!place.pts.has(e.pointerId)) return;
+    place.pts.delete(e.pointerId);
+    if (place.pts.size) grab(); else place.start = null;
+    // a touch that moved the picture must not also freeze it (the click comes after pointerup)
+    if (place.moved) setTimeout(function () { place.moved = false; }, 400);
+  }
+  canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
+  canvas.addEventListener('wheel', function (e) {
+    if (!placing()) return;
+    e.preventDefault();
+    const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    if (e.shiftKey) setPlace({ mrot: E.p.mrot + (d || e.deltaX) * 0.15 });
+    else setPlace({ mscale: E.p.mscale * Math.exp(-d * 0.0015) });
+  }, { passive: false });
+  $('placekeys').addEventListener('click', function (e) {
+    const b = e.target.closest('button'); if (!b) return;
+    const a = b.dataset.a;
+    if (a === 'left') setPlace({ mrot: Math.round((E.p.mrot - 90) / 90) * 90 });
+    else if (a === 'right') setPlace({ mrot: Math.round((E.p.mrot + 90) / 90) * 90 });
+    else if (a === 'centre') setPlace({ mx: 0, my: 0 });
+    else setPlace({ mscale: 1, mrot: 0, mx: 0, my: 0 });
+  });
   document.addEventListener('keydown', function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest('.jb-menu-wrap, dialog'))) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;

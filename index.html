@@ -32,7 +32,7 @@
     </div>
     <div class="m transport">
       <div class="seg" id="mode" data-p="mode" role="group" aria-label="Mode">
-        <button type="button" data-v="motion">motion<span class="wide-only"> only</span></button>
+        <button type="button" data-v="motion">noise</button>
         <button type="button" data-v="stereo">magic eye</button>
       </div>
       <button class="key ico" id="play" type="button" aria-label="Pause"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="3" y="2" width="2.6" height="10" rx=".6" fill="currentColor"/><rect x="8.4" y="2" width="2.6" height="10" rx=".6" fill="currentColor"/></svg></button>
@@ -116,6 +116,19 @@
           <input type="range" id="textsize" data-p="textsize" min="0.4" max="1.6" step="0.05"></div>
         <div class="ctl" id="wordtimerow"><label for="wordtime">seconds per word</label><output id="wordtime-o"></output>
           <input type="range" id="wordtime" data-p="wordtime" min="0" max="5" step="0.5"></div>
+        <div id="placerow">
+          <div class="ctl"><label for="mscale">size</label><output id="mscale-o"></output>
+            <input type="range" id="mscale" data-p="mscale" min="0.3" max="3" step="0.05"></div>
+          <div class="ctl"><label for="mrot">turn</label><output id="mrot-o"></output>
+            <input type="range" id="mrot" data-p="mrot" min="-180" max="180" step="1"></div>
+          <div class="seg" id="placekeys" role="group" aria-label="Place your file">
+            <button type="button" data-a="left" aria-label="Turn left 90 degrees">−90°</button>
+            <button type="button" data-a="right" aria-label="Turn right 90 degrees">+90°</button>
+            <button type="button" data-a="centre">centre</button>
+            <button type="button" data-a="reset">reset</button>
+          </div>
+          <p class="hint">On the picture: drag to move it, scroll to size it, shift and scroll to turn it. On a phone, pinch with two fingers.</p>
+        </div>
         <div class="ctl" id="cleanrow"><label for="clean">clean up</label><output id="clean-o"></output>
           <input type="range" id="clean" data-p="clean" min="0" max="1" step="0.05"></div>
         <div class="ctl" id="levelsrow"><label for="levels">tones</label><output id="levels-o"></output>
@@ -279,7 +292,7 @@
     <h1 id="gTitle">Every frame is noise.<br>The picture lives in the motion.</h1>
     <p><strong>Start:</strong> pick a <strong>look</strong>, then a <strong>figure</strong>, your own <strong>words</strong>, or choose <strong>your file</strong> under source to use a picture or video (or drop one on the stage). Press <strong>record</strong> for a take: it renders frame by frame, so it comes out smooth. Right-click any setting to put it back.</p>
     <h3>Two ways to hide</h3>
-    <p><strong>Motion only:</strong> each tone of the picture gets its own field of noise, sliding at its own speed. Every frame is even clutter, so a pause or a screenshot shows nothing. Your eyes group what moves together, and that&rsquo;s the picture.</p>
+    <p><strong>Noise:</strong> each tone of the picture gets its own field of noise, sliding at its own speed. Every frame is even clutter, so a pause or a screenshot shows nothing. Your eyes group what moves together, and that&rsquo;s the picture.</p>
     <p><strong>Magic eye:</strong> a strip of pattern repeats across the frame. Where the picture is, the repeat is a few pixels shorter, which reads as nearer once your eyes relax. Hold the phone close, look through it, then pull back slowly until the two dots become three. It works paused, printed or screenshotted.</p>
     <h3>Takes</h3>
     <p><strong>reel + text</strong> frames the picture for Instagram with a title above and hide.jas.black with the JAS.BLACK eye below; <em>*stars*</em> colour a word. <strong>HD</strong> saves 1080 &times; 1920. Pick <em>exactly 3 seconds</em> or <em>6 seconds</em> under loop length and the take loops cleanly. With <em>flash the pause tiles</em> on, the pause games show TOO SOON, YOU GOT IT! and ALMOST for one frame each.</p>
@@ -289,10 +302,10 @@
     <p class="g-small">Everything runs in your browser and nothing is uploaded.</p>
   </dialog>
 </div>
-<script src="js/engine.js?v=cbe3e308"></script>
+<script src="js/engine.js?v=0dab87ef"></script>
 <script src="js/figures.js?v=9cf64211"></script>
 <script src="js/tiles.js?v=c176dcfc"></script>
-<script src="js/ui.js?v=7c976c77"></script>
+<script src="js/ui.js?v=774b4fab"></script>
 <script src="js/family-eye.js?v=60820094"></script>
 <script src="js/right-click-reset.js?v=7ffb052b"></script>
 </body>
