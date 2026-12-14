@@ -573,6 +573,19 @@
     }); return out.slice(0, max);
   }
   const TITLEFONT = 'Archivo, Inter, "Helvetica Neue", Arial, sans-serif';
+  // reel footer: the address and the JAS.BLACK eye in black and white, right under the picture
+  const REEL_URL = 'hide.jas.black';
+  const REEL_EYE = (function () {
+    const arm = '<path d="M32 17 C30 11.5 32.5 7 36.5 7.5 C39.5 8 39.5 11.5 37 12" stroke="#fff" stroke-width="3.4" stroke-linecap="round" fill="none"/>';
+    let arms = ''; [30, 90, 150, 210, 270, 330].forEach(function (a) { arms += '<g transform="rotate(' + a + ' 32 32)">' + arm + '</g>'; });
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 64 64"><defs><clipPath id="a"><path d="M20 32 Q32 20 44 32 Q32 44 20 32Z"/></clipPath></defs>' + arms +
+      '<circle cx="32" cy="32" r="14.5" fill="none" stroke="#fff" stroke-opacity=".4"/><path d="M20 32 Q32 20 44 32 Q32 44 20 32Z" fill="#fff"/>' +
+      '<g clip-path="url(#a)"><circle cx="32" cy="32" r="5.8" fill="#8c8c8c"/><circle cx="32" cy="32" r="2.6" fill="#050506"/><circle cx="34.3" cy="29.8" r="1.1" fill="#fff"/></g>' +
+      '<path d="M20 32 Q32 20 44 32 Q32 44 20 32Z" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+    if (typeof Image === 'undefined') return null;
+    const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); return im;
+  })();
+  const FOOT_Y = 34, EYE_Y = 82, EYE_S = 44, SUB_Y = 128;   // below the picture: address, eye centre, eye size, first line of small print
   Engine.prototype.compose = function () {
     const p = this.p, o = this.octx, W = this.W, H = this.H, x0 = REEL.x, y0 = REEL.y;
     const hk = this.hdScale();
@@ -622,6 +635,12 @@
       o.fillStyle = '#000';
       lines.forEach(function (l, i) { o.fillText(l, REEL.W / 2, by + 11 + lh * (i + 0.5) + 1); });
     }
+    o.save();
+    o.font = '500 21px "IBM Plex Mono", ui-monospace, monospace'; o.fillStyle = 'rgba(255,255,255,0.72)';
+    if ('letterSpacing' in o) o.letterSpacing = '1.3px';
+    o.fillText(REEL_URL, REEL.W / 2, y0 + H + FOOT_Y);
+    o.restore();
+    if (REEL_EYE && REEL_EYE.complete && REEL_EYE.naturalWidth) o.drawImage(REEL_EYE, REEL.W / 2 - EYE_S / 2, y0 + H + EYE_Y - EYE_S / 2, EYE_S, EYE_S);
     if (p.sub && p.sub.trim()) {
       o.font = plain ? '700 26px Inter, "Helvetica Neue", Arial, sans-serif' : '600 25px ' + TITLEFONT; o.fillStyle = plain ? 'rgba(255,255,255,0.74)' : '#fff';
       if (plain && p.sub.indexOf('*') >= 0) {   // words wrapped in *stars* take the accent colour, as in the headline
@@ -633,11 +652,11 @@
           if (cur.length) lines.push({ ws: cur, w: cw }); });
         o.textAlign = 'left';
         lines.slice(0, 2).forEach(function (l, i) { let x = REEL.W / 2 - l.w / 2;
-          l.ws.forEach(function (w) { o.fillStyle = w.a ? (p.accent || '#39ff88') : base; o.fillText(w.t, x, y0 + H + 26 + i * 31); x += w.w + sp; }); });
+          l.ws.forEach(function (w) { o.fillStyle = w.a ? (p.accent || '#39ff88') : base; o.fillText(w.t, x, y0 + H + SUB_Y + i * 31); x += w.w + sp; }); });
         o.textAlign = 'center';
       } else {
       const lines = wrapLines(o, p.sub.replace(/\*/g, ''), W - 30, 2);
-      lines.forEach(function (l, i) { o.fillText(l, REEL.W / 2, y0 + H + 26 + i * 31); });
+      lines.forEach(function (l, i) { o.fillText(l, REEL.W / 2, y0 + H + SUB_Y + i * 31); });
       }
     }
   };
