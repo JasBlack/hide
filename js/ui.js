@@ -228,7 +228,6 @@
     $('motionhint').textContent = MOTION_HINT[p.motion];
     if (document.activeElement !== $('text')) $('text').value = p.text;
     if (document.activeElement !== $('title')) $('title').value = p.title || '';
-    if (document.activeElement !== $('sub')) $('sub').value = p.sub || '';
     $('reelrow').hidden = $('hdrow').hidden = p.format !== 'reel';
     if (document.activeElement !== $('decoy')) $('decoy').value = p.decoyText;
     if (document.activeElement !== $('glyphs')) $('glyphs').value = p.glyphs;
@@ -371,7 +370,6 @@
   $('artpick').addEventListener('click', function () { $('artfile').click(); });
   $('text').addEventListener('input', function () { E.set({ text: $('text').value.toUpperCase() }); });
   $('title').addEventListener('input', function () { E.set({ title: $('title').value }); });
-  $('sub').addEventListener('input', function () { E.set({ sub: $('sub').value }); });
   $('titlestyle').addEventListener('change', function () { E.set({ titlestyle: $('titlestyle').value }); });
   $('accent').addEventListener('input', function () { E.set({ accent: $('accent').value }); });
   if ($('colorshift')) $('colorshift').addEventListener('input', function () { ui.shift = +$('colorshift').value; applyShift(); });
@@ -630,7 +628,7 @@
 
   // ---- boot --------------------------------------------------------------------------------
   E.set({ source: 'figure', figure: FIGS.jaseye ? 'jaseye' : 'eye', levels: 3, text: 'JAS' });
-  E.set({ title: "There’s *something* in this\nPause it and it’s gone", sub: '' });
+  E.set({ title: "There’s *something* in this\nPause it and it’s gone" });
   applyLook('ghost');
   loadFont('inter');
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {

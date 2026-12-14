@@ -22,7 +22,7 @@
 
   const FORMATS = { '9:16': [720, 1280], '1:1': [720, 720], '16:9': [1280, 720], 'reel': [632, 760] };
   // 'reel' is a 9:16 frame laid out for Instagram: the picture sits in a panel with a title box above it and a
-  // line of small print below, all inside the area the app's own buttons and captions leave clear.
+  // footer below (hide.jas.black and the eye), all inside the area the app's own buttons and captions leave clear.
   const REEL = { W: 720, H: 1280, x: 44, y: 290 };
   const BATCHES = 28;         // draw-order buckets, so colours interleave instead of stacking
   const MAP_SCALE = 2;        // tone map is sampled at half resolution
@@ -118,7 +118,7 @@
       carrier: 'sticks', glyphs: 'JAS', palette: ['#39ff88', '#8b6cff', '#e4e4e1', '#7fd7e9'],
       ground: '#000000', balance: 0.5, invert: false, seed: 7, reveal: 0, hd: false, clean: 0.5,
       source: 'figure', figure: 'eye', text: 'JAS', decoyText: '', sway: 1, life: 0,
-      mode: 'motion', repeat: 104, relief: 0.17, pattern: 'contour', pdrift: 0, guides: true, fresh: true, fat: 4, soft: 4, puff: 0.5, wordtime: 0, title: '', sub: '', tscale: 1, textsize: 1, font: 'archivo', titlesize: 1, titlefont: 'inter', titlestyle: 'plain', accent: '#39ff88', outline: true, flash: true
+      mode: 'motion', repeat: 104, relief: 0.17, pattern: 'contour', pdrift: 0, guides: true, fresh: true, fat: 4, soft: 4, puff: 0.5, wordtime: 0, title: '', tscale: 1, textsize: 1, font: 'archivo', titlesize: 1, titlefont: 'inter', titlestyle: 'plain', accent: '#39ff88', outline: true, flash: true
     };
     this.media = null;          // HTMLImageElement | HTMLVideoElement for image/video sources
     this.frame = 0;
@@ -585,7 +585,7 @@
     if (typeof Image === 'undefined') return null;
     const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); return im;
   })();
-  const FOOT_Y = 34, EYE_Y = 82, EYE_S = 44, SUB_Y = 128;   // below the picture: address, eye centre, eye size, first line of small print
+  const FOOT_Y = 34, EYE_Y = 82, EYE_S = 44;   // below the picture: address, eye centre, eye size
   Engine.prototype.compose = function () {
     const p = this.p, o = this.octx, W = this.W, H = this.H, x0 = REEL.x, y0 = REEL.y;
     const hk = this.hdScale();
@@ -641,24 +641,6 @@
     o.fillText(REEL_URL, REEL.W / 2, y0 + H + FOOT_Y);
     o.restore();
     if (REEL_EYE && REEL_EYE.complete && REEL_EYE.naturalWidth) o.drawImage(REEL_EYE, REEL.W / 2 - EYE_S / 2, y0 + H + EYE_Y - EYE_S / 2, EYE_S, EYE_S);
-    if (p.sub && p.sub.trim()) {
-      o.font = plain ? '700 26px Inter, "Helvetica Neue", Arial, sans-serif' : '600 25px ' + TITLEFONT; o.fillStyle = plain ? 'rgba(255,255,255,0.74)' : '#fff';
-      if (plain && p.sub.indexOf('*') >= 0) {   // words wrapped in *stars* take the accent colour, as in the headline
-        const base = o.fillStyle, sp = o.measureText(' ').width, lines = []; let acc = false;
-        String(p.sub).split('\n').forEach(function (par) { let cur = [], cw = 0; par.trim().split(/\s+/).forEach(function (w) {
-          let on = acc, txt = ''; for (const ch of w) { if (ch === '*') { acc = !acc; if (acc) on = true; } else txt += ch; }
-          if (!txt) return; const ww = o.measureText(txt).width, it = { t: txt, a: on, w: ww };
-          if (cur.length && cw + sp + ww > W - 30) { lines.push({ ws: cur, w: cw }); cur = [it]; cw = ww; } else { cw += (cur.length ? sp : 0) + ww; cur.push(it); } });
-          if (cur.length) lines.push({ ws: cur, w: cw }); });
-        o.textAlign = 'left';
-        lines.slice(0, 2).forEach(function (l, i) { let x = REEL.W / 2 - l.w / 2;
-          l.ws.forEach(function (w) { o.fillStyle = w.a ? (p.accent || '#39ff88') : base; o.fillText(w.t, x, y0 + H + SUB_Y + i * 31); x += w.w + sp; }); });
-        o.textAlign = 'center';
-      } else {
-      const lines = wrapLines(o, p.sub.replace(/\*/g, ''), W - 30, 2);
-      lines.forEach(function (l, i) { o.fillText(l, REEL.W / 2, y0 + H + SUB_Y + i * 31); });
-      }
-    }
   };
 
   Engine.prototype.renderMotion = function (frame) {
