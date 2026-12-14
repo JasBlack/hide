@@ -59,7 +59,7 @@ button { cursor: pointer; }
   font: 500 10px/1 var(--font-ui); text-transform: uppercase; white-space: nowrap;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-.top .key { height: 34px; }
+.top .key { height: 34px; text-transform: none; }   /* lowercase, as in FAULT */
 .key:hover:not(:disabled) { border-color: var(--muted); }
 .key:active { transform: translateY(1px); background: var(--keyon); box-shadow: 0 1px 0 var(--keyshadow), inset 0 1px 3px rgba(0, 0, 0, .25); }
 .key:disabled { opacity: .4; cursor: default; }
@@ -90,7 +90,6 @@ button { cursor: pointer; }
 .held .readout .led { background: var(--accent2); box-shadow: 0 0 4px rgba(139, 108, 255, .55); }
 .held #state { color: var(--accent2); }
 #clock { font-variant-numeric: tabular-nums; color: var(--text); }
-.readout .key { height: 26px; min-width: 30px; padding: 0 8px; font-size: 9px; }
 .monitor {
   position: relative; display: flex; justify-content: center; align-items: center; min-height: 240px; padding: 12px;
   background: #0b0b0c; border-radius: 12px; touch-action: manipulation;
@@ -225,6 +224,8 @@ select option { background: var(--panel); color: var(--text); }
   .key.primary { box-shadow: 0 3px 8px rgba(0, 0, 0, .45); }
   .top .key { height: 32px; }
   .key.ico { width: 32px; min-width: 32px; }
+  .top .m .seg { padding: 2px; }                     /* 32px tall, like the keys beside it */
+  .top .m .seg button { height: 26px; }
   #fs { display: none; }
   #guidebtn { padding: 0 9px; }
   .transport .lg { display: none; }

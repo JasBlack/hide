@@ -418,15 +418,18 @@
   mon.addEventListener('drop', function (e) { loadFile(e.dataTransfer && e.dataTransfer.files[0]); });
 
   // ---- transport ---------------------------------------------------------------------------
+  const ICON_PAUSE = '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="3" y="2" width="2.6" height="10" rx=".6" fill="currentColor"/><rect x="8.4" y="2" width="2.6" height="10" rx=".6" fill="currentColor"/></svg>';
+  const ICON_PLAY = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.2v9.6a.6.6 0 0 0 .9.5l7.4-4.8a.6.6 0 0 0 0-1L4.9 1.7a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>';
   function setPlaying(on) {
     ui.playing = on;
     app.classList.toggle('held', !on);
-    $('play').innerHTML = on ? '&#10074;&#10074;' : '&#9654;&#xFE0E;';
+    $('play').innerHTML = on ? ICON_PAUSE : ICON_PLAY;
     $('play').setAttribute('aria-label', on ? 'Pause' : 'Play');
     const m = E.media;
     if (m && m.tagName === 'VIDEO') { if (on) m.play().catch(function () {}); else m.pause(); }
     sync();
   }
+  $('play').innerHTML = ICON_PAUSE;
   $('play').addEventListener('click', function () { setPlaying(!ui.playing); });
   // a tap or click on the picture freezes it; another lets it run
   canvas.addEventListener('click', function () { if (!ui.busy) setPlaying(!ui.playing); });

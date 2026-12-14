@@ -28,14 +28,14 @@
 <div class="app" id="app" data-tab="look" data-shape="tall">
   <header class="top">
     <div class="l"><h1 class="brand">HIDE</h1>
-      <div class="readout"><i class="led" aria-hidden="true"></i><span id="state">LIVE</span><span id="clock">00:00</span>
-        <button class="key" id="play" type="button" aria-label="Pause" title="Freeze / play (space, or tap the picture)">&#10074;&#10074;</button></div>
+      <div class="readout"><i class="led" aria-hidden="true"></i><span id="state">LIVE</span><span id="clock">00:00</span></div>
     </div>
     <div class="m transport">
       <div class="seg" id="mode" data-p="mode" role="group" aria-label="Mode">
         <button type="button" data-v="motion">motion<span class="wide-only"> only</span></button>
         <button type="button" data-v="stereo">magic eye</button>
       </div>
+      <button class="key ico" id="play" type="button" aria-label="Pause"></button>
       <button class="key ink rec" id="record" type="button">record</button>
       <input id="file" type="file" accept="image/*,video/*" hidden>
     </div>
