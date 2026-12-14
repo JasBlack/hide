@@ -73,7 +73,7 @@ HIDE follows the JAS.BLACK tools design kit:
 | `css/fonts.css`, `fonts/` | Archivo 800 and IBM Plex Mono 400/500/600, with their OFL licences |
 | `js/engine.js` | The renderer: motion-only noise, stereograms, carriers, text and the reel frame |
 | `js/figures.js` | The built-in figures, including the topical shapes, movers and pause games |
-| `js/figures3d.js` | The 3D figures: loads the model, fixes the look's texture to the body, renders with WebGL |
+| `js/figures3d.js` | The 3D figures: loads the model, poses it and lays the look's particles on its skin and on the ground |
 | `js/vendor/three-hide.js` | [three.js](https://threejs.org) r170 with its GLTF loader, bundled (MIT, licence alongside). Loads only when a 3D figure is picked |
 | `models/` | The 3D figures as small GLB files (textures and unused animations removed), with `CREDITS.txt` |
 | `js/tiles.js` | Preview pictures for the look tiles, as one embedded sprite |
@@ -94,7 +94,7 @@ HIDE follows the JAS.BLACK tools design kit:
 
 Motion only: the hidden shape and the background are filled with the same kind of noise, but the noise inside the shape moves a different way. Any single frame is uniform, so the shape exists only in the difference between frames.
 
-3D figures: the look's particles are drawn into one seamless texture. The ground shows it pinned to the screen; the animal shows the same texture fixed to its skin, read through the body's average pose, so as the legs move the noise moves with them. A paused frame is close to one even field, though a faint edge can show if you look hard.
+3D figures: the ground is the look's own particles. More of the same particles are scattered evenly over the animal's skin and stay fixed to it, so as the legs move their noise moves with them. In each frame the body keeps just as many particles on screen as the ground has (a patch of skin seen edge on keeps few, one seen face on keeps many), ground particles behind the body are left out, and every particle is drawn whole. A paused frame is one even field at any angle: no outline, seam or stretched particle. WebGL is only needed for "show the source" and magic eye.
 
 Magic eye: each row repeats a pattern, and the repeat distance shifts where the hidden shape is nearer. Your two eyes fuse neighbouring repeats and read the shift as depth.
 

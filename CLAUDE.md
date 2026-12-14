@@ -17,7 +17,7 @@ css/hide.css             family look + HIDE layout (desktop 3 columns, <1180px 2
 css/fonts.css, fonts/    bundled fonts with their OFL licences
 js/engine.js             renderer: motion-only noise, stereograms, carriers, text, reel frame, HD (1080x1920)
 js/figures.js            built-in figures: shapes, topical, rebus, movers (mv_*) and pause games
-js/figures3d.js          3D figures (a3_*): lazy-loads js/vendor/three-hide.js and models/<id>.glb, textures the body with the look (WebGL)
+js/figures3d.js          3D figures (a3_*): lazy-loads js/vendor/three-hide.js and models/<id>.glb, puts whole particles on the skin and the ground (CPU)
 js/tiles.js              look-tile preview sprite (one big embedded image, ~1.2 MB)
 js/ui.js                 controls, looks, recording/saving, keys, theme, guide, phone layout (placeMode)
 js/family-eye.js         family eye key + menu (SLUG = 'hide'); defines window.jbAfterExport
@@ -30,7 +30,7 @@ og.png, favicons, icon-192/512.png, site.webmanifest, tool-icon-hide.png   link 
 
 Script order matters (index.html bottom): engine, figures, figures3d, tiles, ui, family-eye, right-click-reset.
 
-3D figures: `three-hide.js` is loaded by URL with its own `?v=` inside `js/figures3d.js` (LIB); update it by hand if the bundle changes. Rebuild with esbuild from the entry file (named imports only, so it stays small). `E.ready()` resolves once the picked 3D model has loaded; a take awaits it.
+3D figures: `three-hide.js` is loaded by URL with its own `?v=` inside `js/figures3d.js` (LIB); update it by hand if the bundle changes. Rebuild with esbuild from the entry file (named imports only, so it stays small). `E.ready()` resolves once the picked 3D model has loaded; a take awaits it. In noise mode the body is skinned on the CPU each frame, its cover and nearest depth go on a 3 px grid, and skin dots are kept by screen area over rest area so the body matches the ground's particle density (pause-proof at any turn). Ground dots are the engine's own first layer (`E.x0`, `E.order`). WebGL only draws the depth for "show the source" and magic eye. `E._3d.stats` = { body, ground, skin, want } for tests.
 
 CSS and JS links in index.html carry `?v=<first 8 of the file's md5>` so a new page never runs with cached old files (Pages caches for 10 minutes). After changing a CSS or JS file, re-stamp:
 

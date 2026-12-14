@@ -1,7 +1,7 @@
 /* 3D figures: animated animals and a runner, hidden in motion noise.
-   The noise is fixed to the body: every point of the skin keeps the same patch of the look's texture all the way
-   through the animation, so each leg carries its own noise. The ground is the same texture pinned to the screen.
-   A paused frame is one even field; the animal shows only while it moves.
+   The look's own particles cover the ground, and more of the same are fixed to the body's skin, so each leg carries
+   its own noise. Every particle is drawn whole and the body keeps just as many on screen as the ground has, so a
+   paused frame is one even field at any turn; the animal shows only while it moves.
    three.js (vendored, about 150 KB gzipped) and the model load the first time a 3D figure is picked.
    In magic eye mode the figure gives its real depth: nearer parts rise further out of the page. */
 (function (Engine) {
@@ -9,9 +9,8 @@
   const F = Engine.FIGURES;
   const LIB = 'js/vendor/three-hide.js?v=d0e431b2';
   const DIR = 'models/';
-  const BASE_T = 1280;
   let FOLLOW = 0.45;                 // ground pace in follow mode, as a share of the gait's
-  Engine.set3DFollow = function (v) { FOLLOW = v; };               // texture tile, in frame pixels (one tile covers a whole frame)
+  Engine.set3DFollow = function (v) { FOLLOW = v; };
 
   /* id, label, along = the axis the body runs along in the file, head = +1 or -1 (the end of that axis the head is
      on; 0 = find the head bone), acts = actions in the file, credit = shown under the figure for CC BY models */
@@ -86,69 +85,253 @@
     return Engine._gl3;
   };
 
-  // ---- the look as a texture ----------------------------------------------------------------------------------
-  // The same particles the noise mode draws (carrier, size, density, colours, ground), scattered over one seamless
-  // tile: a particle near an edge is drawn again on the far side.
+  // ---- whole dots -----------------------------------------------------------------------------------------------
+  // The ground is the engine's own particles for the look (its first layer), drawn whole and sliding with the path.
+  // The body carries its own particles of the same kind, scattered evenly over its skin and fixed to it. In every
+  // frame the body keeps just enough of them that the dots on screen are as dense on the body as on the ground:
+  // a patch of skin seen edge on keeps few, one seen face on keeps many. Ground dots behind the body are left out.
+  // Every dot is drawn whole and the two sets are drawn together, colour batch by colour batch, so a paused frame
+  // has no outline, seam or stretched dot anywhere: only the movement shows the animal.
   function mulberry32(a) { return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-  function tile(E, hk) {
-    const p = E.p, car = Engine.CARRIERS[p.carrier] || Engine.CARRIERS.sticks;
-    const key = [p.carrier, p.size, p.density, p.palette.join(), p.ground, p.seed, p.glyphs, hk].join('|');
-    const S = E._3d || (E._3d = {});
-    if (S.tileKey === key) return S.tile;
-    const T = BASE_T, px = Math.round(T * hk);
-    const cv = S.tile || document.createElement('canvas'); cv.width = cv.height = px;
-    const c = cv.getContext('2d');
-    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = p.ground; c.fillRect(0, 0, px, px);
-    c.setTransform(hk, 0, 0, hk, 0, 0);
-    const s = p.size, n = Math.min(160000, Math.round(1.05 * p.density * T * T / (car.foot * s * s)));
-    const pal = p.palette, nc = pal.length, reach = (car.reach + 2) * s, rnd = mulberry32(p.seed * 7919 + 13);
-    const xs = new Float32Array(n), ys = new Float32Array(n), as = new Float32Array(n), fs = new Float32Array(n), cs = new Uint8Array(n), gs = new Uint8Array(n);
-    const ng = Math.max(1, Array.from(p.glyphs || 'X').length);
-    for (let i = 0; i < n; i++) { xs[i] = rnd() * T; ys[i] = rnd() * T; as[i] = rnd() * Math.PI; fs[i] = rnd(); cs[i] = (rnd() * 28 | 0) % nc; gs[i] = rnd() * ng | 0; }
-    c.lineCap = car.cap || 'butt'; c.lineJoin = car.join || 'miter'; if (car.kind === 'stroke') c.lineWidth = car.lw * s;
-    const sp = E.sprites;
-    const each = function (i, fn) {
-      const x = xs[i], y = ys[i];
-      const ox = x < reach ? [0, T] : x > T - reach ? [0, -T] : [0], oy = y < reach ? [0, T] : y > T - reach ? [0, -T] : [0];
-      for (let a = 0; a < ox.length; a++) for (let b = 0; b < oy.length; b++) fn(x + ox[a], y + oy[b]);
-    };
-    for (let k = 0; k < nc; k++) {
-      c.strokeStyle = c.fillStyle = pal[k];
-      if (car.kind !== 'sprite') c.beginPath();
-      for (let i = 0; i < n; i++) {
-        if (cs[i] !== k) continue;
-        if (car.kind === 'sprite' && sp) {
-          const cell = sp.cell, col = (gs[i] % sp.count) * Engine.ROT + ((as[i] * 2.5464) | 0);
-          each(i, function (x, y) { c.drawImage(sp.cv, col * cell, k * cell, cell, cell, x - cell / 2, y - cell / 2, cell, cell); });
-        } else each(i, function (x, y) { Engine.shape(c, p.carrier, x, y, as[i], fs[i], s); });
+  const CS = 3;              // the body's cover and depth are worked out on a grid of CS x CS frame pixels
+  const MARGIN = 1.6;        // skin dots laid down per dot needed face on at the closest framing, so stretched skin still has enough
+  const NMAX = 150000;
+  const NBX = [1, -1, 0, 0, 1, -1, 1, -1], NBY = [0, 0, 1, -1, 1, 1, -1, -1];
+  const TOL0 = 0.75, TOLK = 0.5;   // depth slack, frame pixels: a fixed part and a part for slanted surfaces
+
+  // The mesh as flat arrays: rest positions, skin weights, triangles and each triangle's area in the average pose.
+  function geometry(T, meshes, refs) {
+    let nv = 0, nt = 0;
+    const parts = meshes.map(function (o) {
+      const g = o.geometry, P = g.attributes.position, ix = g.index, n = ix ? ix.count / 3 : P.count / 3;
+      const part = { o: o, v0: nv, nv: P.count, t0: nt, nt: n }; nv += P.count; nt += n; return part;
+    });
+    const pos = new Float32Array(nv * 3), sk = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4);
+    const tri = new Uint32Array(nt * 3), aref = new Float32Array(nt), weld = new Uint32Array(nv), seen = new Map();
+    parts.forEach(function (q, mi) {
+      const g = q.o.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, ix = g.index, ref = refs[mi];
+      for (let i = 0; i < q.nv; i++) {
+        const j = q.v0 + i;
+        pos[j * 3] = P.getX(i); pos[j * 3 + 1] = P.getY(i); pos[j * 3 + 2] = P.getZ(i);
+        // vertices split for seams count as one, so triangles that touch on the skin know they are neighbours
+        const wk = mi + ':' + Math.round(ref[i * 3] * 1e4) + ',' + Math.round(ref[i * 3 + 1] * 1e4) + ',' + Math.round(ref[i * 3 + 2] * 1e4);
+        let w = seen.get(wk); if (w === undefined) { w = j; seen.set(wk, w); } weld[j] = w;
+        if (q.o.isSkinnedMesh && SI && SW) {
+          let s = 0;
+          for (let k = 0; k < 4; k++) { sk[j * 4 + k] = SI.getComponent(i, k); sw[j * 4 + k] = SW.getComponent(i, k); s += sw[j * 4 + k]; }
+          if (s > 0) for (let k = 0; k < 4; k++) sw[j * 4 + k] /= s;
+        } else { sk[j * 4] = 0; sw[j * 4] = 1; }
       }
-      if (car.kind === 'stroke') c.stroke(); else if (car.kind === 'fill') c.fill();
-    }
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    S.tile = cv; S.tileKey = key; S.tileRev = (S.tileRev | 0) + 1;
-    return cv;
+      for (let t = 0; t < q.nt; t++) {
+        const a = ix ? ix.getX(t * 3) : t * 3, b = ix ? ix.getX(t * 3 + 1) : t * 3 + 1, c = ix ? ix.getX(t * 3 + 2) : t * 3 + 2, k = q.t0 + t;
+        tri[k * 3] = q.v0 + a; tri[k * 3 + 1] = q.v0 + b; tri[k * 3 + 2] = q.v0 + c;
+        const ux = ref[b * 3] - ref[a * 3], uy = ref[b * 3 + 1] - ref[a * 3 + 1], uz = ref[b * 3 + 2] - ref[a * 3 + 2];
+        const vx = ref[c * 3] - ref[a * 3], vy = ref[c * 3 + 1] - ref[a * 3 + 1], vz = ref[c * 3 + 2] - ref[a * 3 + 2];
+        const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
+        aref[k] = 0.5 * Math.sqrt(cx * cx + cy * cy + cz * cz);
+      }
+    });
+    const nb = parts.map(function (q) { return q.o.isSkinnedMesh ? q.o.skeleton.bones.length : 1; });
+    return {
+      parts: parts, nv: nv, nt: nt, pos: pos, sk: sk, sw: sw, tri: tri, aref: aref, weld: weld,
+      mats: parts.map(function (q, mi) { return new Float32Array(nb[mi] * 12); }),
+      sx: new Float32Array(nv), sy: new Float32Array(nv), sd: new Float32Array(nv),
+      thr: new Float32Array(nt), gr: new Float32Array(nt), pa: new Float32Array(nt), pb: new Float32Array(nt), pc: new Float32Array(nt), fac: new Uint8Array(nt),
+      m1: new T.Matrix4(), m2: new T.Matrix4()
+    };
   }
 
-  // ---- the scene ------------------------------------------------------------------------------------------------
-  const VERT_HEAD = '#include <common>\nattribute vec3 refPos; attribute vec3 refNrm; varying vec3 vRest; varying vec3 vRN;';
-  const FRAG_HEAD = '#include <common>\nvarying vec3 vRest; varying vec3 vRN; uniform float K; uniform float TX; uniform vec2 OFF; uniform float ALX;\n' +
-    'float warp(mat2 J) { float a = dot(J[0], J[0]), b = dot(J[1], J[1]), d = determinant(J), tr = a + b, r = sqrt(max(0.0, tr * tr - 4.0 * d * d));' +
-    ' float l1 = max(1e-8, 0.5 * (tr + r)), l2 = max(1e-8, 0.5 * (tr - r)); return abs(0.5 * log(l1)) + abs(0.5 * log(l2)); }';
-  // Which flat projection of the body's rest shape to read the texture through: the side plane (the one the camera
-  // sees), unless another plane spreads the texture more evenly on this surface. The choice is made per pixel from
-  // how far one screen pixel reaches across the texture in each direction, so no surface shows streaks.
-  const FRAG_MAP = [
-    'vec3 an = abs(normalize(vRN));',
-    'vec2 q1 = ALX > 0.5 ? vRest.xy : vRest.zy;',
-    'vec2 q2 = ALX > 0.5 ? (an.y >= an.x ? vRest.xz + 0.29 : vRest.zy + 0.53) : (an.y >= an.z ? vRest.zx + 0.29 : vRest.xy + 0.53);',
-    'mat2 J1 = mat2(dFdx(q1), dFdy(q1)) * K * TX, J2 = mat2(dFdx(q2), dFdy(q2)) * K * TX;',
-    'bool one = warp(J1) <= warp(J2) + 0.15;',
-    'diffuseColor *= texture2D(map, (one ? q1 : q2) * K + OFF);'
-  ].join('\n');
-  function nearestTex(T, img) {
-    const t = new T.CanvasTexture(img); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = t.minFilter = T.NearestFilter;
-    t.generateMipmaps = false; t.colorSpace = T.NoColorSpace; t.flipY = false; return t;
+  // The skin's dots: spread evenly by area over the average pose, each with its own triangle, place in it, keep
+  // threshold, angle, glyph and colour batch, all drawn from the same spreads as the ground's.
+  function skinDots(E, S, cur, ppwMax) {
+    const p = E.p, G = cur.geo, nb = E.batchStart.length - 1;
+    const rho = E.n / (E.FW * E.FH);                                   // the ground's dots per frame pixel
+    const key = [S.key, p.carrier, p.size, p.density, p.seed, p.levels, p.palette.length, p.glyphs, E.n, ppwMax.toFixed(2)].join('|');
+    if (S.dotsKey === key) return S.dots;
+    let A = 0; const cum = new Float64Array(G.nt);
+    for (let t = 0; t < G.nt; t++) { A += G.aref[t]; cum[t] = A; }
+    const N = Math.max(1, Math.min(NMAX, Math.ceil(rho * ppwMax * ppwMax * A * MARGIN)));
+    const D = S.dots && S.dots.cap >= N ? S.dots : {
+      cap: N, tri: new Uint32Array(N), b1: new Float32Array(N), b2: new Float32Array(N), u: new Float32Array(N),
+      ang: new Float32Array(N), ph: new Float32Array(N), gly: new Uint8Array(N), bat: new Uint8Array(N),
+      order: new Uint32Array(N), x: new Float32Array(N), y: new Float32Array(N), vis: new Uint8Array(N), start: new Uint32Array(nb + 1)
+    };
+    const rnd = mulberry32(p.seed * 7919 + 4243), ng = Math.max(1, Array.from(p.glyphs || 'X').length);
+    for (let i = 0; i < N; i++) {
+      const r = rnd() * A; let lo = 0, hi = G.nt - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < r) lo = mid + 1; else hi = mid; }
+      const r1 = Math.sqrt(rnd()), r2 = rnd();
+      D.tri[i] = lo; D.b1[i] = r1 * (1 - r2); D.b2[i] = r1 * r2; D.u[i] = rnd();
+      D.ang[i] = rnd() * Math.PI; D.ph[i] = rnd(); D.gly[i] = rnd() * ng | 0; D.bat[i] = rnd() * nb | 0;
+    }
+    const st = D.start; st.fill(0);
+    for (let i = 0; i < N; i++) st[D.bat[i] + 1]++;
+    for (let b = 0; b < nb; b++) st[b + 1] += st[b];
+    const fill = st.slice(0, nb);
+    for (let i = 0; i < N; i++) D.order[fill[D.bat[i]]++] = i;
+    D.n = N; D.rho = rho; D.rhoW = N / A;
+    S.dots = D; S.dotsKey = key;
+    return D;
   }
+
+  // One frame of the body: skin and project every vertex, lay the body's cover and nearest depth on the grid, then
+  // keep the skin dots that are on the visible surface and pass their thinning test.
+  function bodyFrame(E, S, cur, view, ppw) {
+    const G = cur.geo, D = S.dots, W = E.W, H = E.H;
+    const gw = Math.ceil(W / CS), gh = Math.ceil(H / CS);
+    if (S.gw !== gw || S.gh !== gh) { S.gw = gw; S.gh = gh; S.cs = CS; S.zb = new Float32Array(gw * gh); S.zt = new Int32Array(gw * gh); S.cover = new Uint8Array(gw * gh); }
+    const zb = S.zb, zt = S.zt, cover = S.cover; zb.fill(Infinity); cover.fill(0);
+    const ctr = cur.ctr, rt = view.right, f = view.f, rx = rt.x * ppw, rz = rt.z * ppw, fx = f.x * ppw, fz = f.z * ppw;
+    const ox = W / 2 - (ctr.x * rx + ctr.z * rz), oy = H / 2 + ctr.y * ppw, od = -(ctr.x * fx + ctr.z * fz);
+    const pos = G.pos, sk = G.sk, sw = G.sw, sx = G.sx, sy = G.sy, sd = G.sd;
+    // skinning, as the GPU does it: world = matrixWorld * bindMatrixInverse * sum(w * bone * boneInverse) * bindMatrix * rest
+    G.parts.forEach(function (q, mi) {
+      const o = q.o, M = G.mats[mi];
+      if (o.isSkinnedMesh) {
+        const bones = o.skeleton.bones, inv = o.skeleton.boneInverses;
+        for (let j = 0; j < bones.length; j++) {
+          G.m1.multiplyMatrices(o.matrixWorld, o.bindMatrixInverse).multiply(bones[j].matrixWorld).multiply(inv[j]).multiply(o.bindMatrix);
+          const e = G.m1.elements; for (let k = 0; k < 12; k++) M[j * 12 + k] = e[k + ((k / 3) | 0)];
+        }
+      } else {
+        const e = o.matrixWorld.elements; for (let k = 0; k < 12; k++) M[k] = e[k + ((k / 3) | 0)];
+      }
+      for (let v = q.v0, ve = q.v0 + q.nv; v < ve; v++) {
+        const px = pos[v * 3], py = pos[v * 3 + 1], pz = pos[v * 3 + 2];
+        let X = 0, Y = 0, Z = 0;
+        for (let k = 0; k < 4; k++) {
+          const w = sw[v * 4 + k]; if (w === 0) continue;
+          const m = sk[v * 4 + k] * 12;
+          X += w * (M[m] * px + M[m + 3] * py + M[m + 6] * pz + M[m + 9]);
+          Y += w * (M[m + 1] * px + M[m + 4] * py + M[m + 7] * pz + M[m + 10]);
+          Z += w * (M[m + 2] * px + M[m + 5] * py + M[m + 8] * pz + M[m + 11]);
+        }
+        sx[v] = ox + X * rx + Z * rz; sy[v] = oy - Y * ppw; sd[v] = od + X * fx + Z * fz;
+      }
+    });
+    // the cover and nearest depth, sampled at the middle of each grid cell; each cell also keeps which way its
+    // nearest triangle faces, so a dot counts only on the layer that is actually seen (this also copes with open
+    // meshes and flipped triangles)
+    const tri = G.tri, weld = G.weld, thr = G.thr, gr = G.gr, pa = G.pa, pb = G.pb, pc = G.pc, fac = G.fac, aref = G.aref, k0 = D.rho / D.rhoW;
+    for (let t = 0; t < G.nt; t++) {
+      const a = tri[t * 3], b = tri[t * 3 + 1], c = tri[t * 3 + 2];
+      const x0 = sx[a], y0 = sy[a], x1 = sx[b], y1 = sy[b], x2 = sx[c], y2 = sy[c];
+      const cr = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0), ar = cr < 0 ? -cr : cr;
+      // keep share: the triangle's area on screen over the area it was given dots for
+      thr[t] = aref[t] > 0 ? 0.5 * ar * k0 / aref[t] : 0;
+      fac[t] = cr > 0 ? 1 : 2;
+      if (ar < 1e-6) { gr[t] = 0; continue; }
+      const d0 = sd[a], d1 = sd[b], d2 = sd[c];
+      const ga = ((d1 - d0) * (y2 - y0) - (d2 - d0) * (y1 - y0)) / cr, gb = ((x1 - x0) * (d2 - d0) - (x2 - x0) * (d1 - d0)) / cr;
+      // the triangle's depth plane, so a dot can be checked against the nearest surface exactly where it sits
+      pa[t] = ga; pb[t] = gb; pc[t] = d0 - ga * x0 - gb * y0; gr[t] = Math.min(6, Math.sqrt(ga * ga + gb * gb));
+      let cx0 = Math.ceil(Math.min(x0, x1, x2) / CS - 0.5), cx1 = Math.floor(Math.max(x0, x1, x2) / CS - 0.5);
+      let cy0 = Math.ceil(Math.min(y0, y1, y2) / CS - 0.5), cy1 = Math.floor(Math.max(y0, y1, y2) / CS - 0.5);
+      if (cx0 < 0) cx0 = 0; if (cy0 < 0) cy0 = 0; if (cx1 > gw - 1) cx1 = gw - 1; if (cy1 > gh - 1) cy1 = gh - 1;
+      const ic = 1 / cr, fc = fac[t];
+      for (let cy = cy0; cy <= cy1; cy++) {
+        const py = (cy + 0.5) * CS;
+        for (let cx = cx0; cx <= cx1; cx++) {
+          const px = (cx + 0.5) * CS;
+          const w0 = ((x2 - x1) * (py - y1) - (y2 - y1) * (px - x1)) * ic, w1 = ((x0 - x2) * (py - y2) - (y0 - y2) * (px - x2)) * ic, w2 = 1 - w0 - w1;
+          if (w0 < 0 || w1 < 0 || w2 < 0) continue;
+          const z = w0 * d0 + w1 * d1 + w2 * d2, at = cy * gw + cx;
+          if (z < zb[at]) { zb[at] = z; zt[at] = t; cover[at] = fc; }
+        }
+      }
+    }
+    // the skin dots
+    const n = D.n, dt = D.tri, b1 = D.b1, b2 = D.b2, u = D.u, X = D.x, Y = D.y, vis = D.vis;
+    let kept = 0, cov = 0;
+    for (let i = 0, e = gw * gh; i < e; i++) if (cover[i]) cov++;
+    S.covered = cov;
+    for (let i = 0; i < n; i++) {
+      const t = dt[i]; vis[i] = 0;
+      if (u[i] >= thr[t]) continue;
+      const a = tri[t * 3], b = tri[t * 3 + 1], c = tri[t * 3 + 2], w1 = b1[i], w2 = b2[i], w0 = 1 - w1 - w2;
+      const x = w0 * sx[a] + w1 * sx[b] + w2 * sx[c], y = w0 * sy[a] + w1 * sy[b] + w2 * sy[c];
+      const cx = Math.floor(x / CS), cy = Math.floor(y / CS);
+      if (cx < 0 || cy < 0 || cx >= gw || cy >= gh) continue;
+      let at = cy * gw + cx;
+      if (!cover[at]) {
+        // the outline runs through this cell but missed its middle: the dot still counts, checked against a
+        // neighbouring cell's surface. Ground dots are dropped by the middle of each cell, so over the outline as a
+        // whole what one side gains the other loses and the edge keeps the ground's density.
+        let nb = -1;
+        for (let k = 0; k < 8 && nb < 0; k++) {
+          const ux = cx + NBX[k], uy = cy + NBY[k];
+          if (ux >= 0 && uy >= 0 && ux < gw && uy < gh && cover[uy * gw + ux]) nb = uy * gw + ux;
+        }
+        if (nb < 0) continue;
+        at = nb;
+      }
+      if (cover[at] !== fac[t]) continue;
+      // nearer than the cell's nearest surface (its plane, carried to the dot) plus a little slack for the bend
+      // between neighbouring triangles: tight enough that a layer just under the skin is not counted twice
+      const q = zt[at], dz = w0 * sd[a] + w1 * sd[b] + w2 * sd[c] - (pa[q] * x + pb[q] * y + pc[q]);
+      if (dz > 0 && q !== t) {
+        // a dot behind the nearest plane counts only if its triangle touches that one (the same skin, bending);
+        // where two parts of the body meet or cross, only the nearer one shows
+        if (dz > TOL0 + TOLK * CS * (gr[t] + gr[q])) continue;
+        const wa = weld[a], wb = weld[b], wc = weld[c], qa = weld[tri[q * 3]], qb = weld[tri[q * 3 + 1]], qc = weld[tri[q * 3 + 2]];
+        if (dz > TOL0 && wa !== qa && wa !== qb && wa !== qc && wb !== qa && wb !== qb && wb !== qc && wc !== qa && wc !== qb && wc !== qc) continue;
+      }
+      vis[i] = 1; X[i] = x; Y[i] = y; kept++;
+    }
+    return kept;
+  }
+
+  // Ground and body dots, drawn together colour batch by colour batch, each one whole.
+  function drawDots(E, ctx, gx, gy, body) {
+    const p = E.p, car = Engine.CARRIERS[p.carrier] || Engine.CARRIERS.sticks, kind = car.kind, carrier = p.carrier, s = p.size;
+    const W = E.W, H = E.H, hk = E.hdScale(), pal = p.palette, nc = pal.length, sp = E.sprites, ROT = Engine.ROT;
+    const x0 = E.x0, y0 = E.y0, ang = E.ang, ph = E.phase, gly = E.gly, order = E.order, bs = E.batchStart, n = E.n;
+    const FW = E.FW, FH = E.FH, pad = E.pad, nb = bs.length - 1;
+    const S = E._3d, cover = body ? S.cover : null, gw = S.gw, gh = S.gh, D = body ? S.dots : null;
+    let ox = gx % FW, oy = gy % FH; if (ox < 0) ox += FW; if (oy < 0) oy += FH;
+    ctx.setTransform(hk, 0, 0, hk, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = p.ground; ctx.fillRect(0, 0, W, H);
+    ctx.lineCap = car.cap || 'butt'; ctx.lineJoin = car.join || 'miter';
+    if (kind === 'stroke') ctx.lineWidth = car.lw * s;
+    let ng = 0;
+    for (let b = 0; b < nb; b++) {
+      const row = b % nc;
+      ctx.strokeStyle = ctx.fillStyle = pal[row];
+      if (kind !== 'sprite') ctx.beginPath();
+      for (let o = bs[b]; o < bs[b + 1]; o++) {
+        const i = order[o]; if (i >= n) continue;          // the first layer only
+        let x = x0[i] + ox, y = y0[i] + oy;
+        if (x >= FW) x -= FW; if (y >= FH) y -= FH;
+        x -= pad; y -= pad;
+        if (cover) {
+          const cx = Math.floor(x / CS), cy = Math.floor(y / CS);
+          if (cx >= 0 && cy >= 0 && cx < gw && cy < gh && cover[cy * gw + cx]) continue;
+        }
+        ng++;
+        if (kind !== 'sprite') Engine.shape(ctx, carrier, x, y, ang[i], ph[i], s);
+        else if (sp) {
+          const cell = sp.cell, col = (gly[i] % sp.count) * ROT + ((ang[i] * 2.5464) | 0);
+          ctx.drawImage(sp.cv, col * cell, row * cell, cell, cell, (x - cell / 2) | 0, (y - cell / 2) | 0, cell, cell);
+        }
+      }
+      if (D) {
+        const dor = D.order, vis = D.vis, X = D.x, Y = D.y, da = D.ang, dp = D.ph, dg = D.gly;
+        for (let o = D.start[b], oe = D.start[b + 1]; o < oe; o++) {
+          const i = dor[o]; if (!vis[i]) continue;
+          if (kind !== 'sprite') Engine.shape(ctx, carrier, X[i], Y[i], da[i], dp[i], s);
+          else if (sp) {
+            const cell = sp.cell, col = (dg[i] % sp.count) * ROT + ((da[i] * 2.5464) | 0);
+            ctx.drawImage(sp.cv, col * cell, row * cell, cell, cell, (X[i] - cell / 2) | 0, (Y[i] - cell / 2) | 0, cell, cell);
+          }
+        }
+      }
+      if (kind === 'stroke') ctx.stroke(); else if (kind === 'fill') ctx.fill();
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    return ng;
+  }
+
+  // ---- the scene (WebGL is only needed for "show the source" and magic eye) ---------------------------------------
   function gl(E, L) {
     const S = E._3d || (E._3d = {}), T = L.THREE;
     if (S.r) return S;
@@ -156,30 +339,14 @@
     const r = new T.WebGLRenderer({ canvas: cv, antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     r.setPixelRatio(1); r.outputColorSpace = T.LinearSRGBColorSpace; r.autoClear = false;
     S.r = r; S.cv = cv;
-    S.tex = nearestTex(T, document.createElement('canvas'));
-    // the ground: the texture pinned to the screen, one texel per pixel, drifting only if asked
-    S.bgU = { tex: { value: S.tex }, TX: { value: 1 }, OFS: { value: new T.Vector2(0, 0) } };
-    S.bg = new T.Scene(); S.bgCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    S.bg.add(new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
-      uniforms: S.bgU, depthTest: false, depthWrite: false,
-      vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }',
-      fragmentShader: 'uniform sampler2D tex; uniform float TX; uniform vec2 OFS; void main(){ gl_FragColor = texture2D(tex, (gl_FragCoord.xy + OFS) / TX); }'
-    })));
-    S.U = { K: { value: 1 }, TX: { value: 1 }, OFF: { value: new T.Vector2(0.37, 0.61) }, ALX: { value: 0 } };
-    S.mat = new T.MeshBasicMaterial({ map: S.tex, side: T.DoubleSide, toneMapped: false });
-    S.mat.onBeforeCompile = function (sh) {
-      Object.assign(sh.uniforms, S.U);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', VERT_HEAD).replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = refPos; vRN = refNrm;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', FRAG_HEAD).replace('#include <map_fragment>', FRAG_MAP);
-    };
     S.depthMat = new T.MeshDepthMaterial({ depthPacking: T.BasicDepthPacking, side: T.DoubleSide });
     return S;
   }
 
-  // Put the model's chosen action on, work out the shape the texture is fixed to, and measure how much room the
-  // whole action needs.
+  // Put the model's chosen action on, work out its average pose (the skin dots are spread over that), and measure
+  // how much room the whole action needs.
   function setup(E, L, f, gltf) {
-    const S = E._3d, T = L.THREE, p = E.p, acts = f.three.acts;
+    const S = E._3d || (E._3d = {}), T = L.THREE, p = E.p, acts = f.three.acts;
     const act = acts.indexOf(p.a3act) >= 0 ? p.a3act : acts[0];
     const key = f.three.file + '|' + act;
     if (S.key === key) return S.cur;
@@ -198,8 +365,8 @@
     }
     const mixer = new T.AnimationMixer(root), action = mixer.clipAction(clip); action.play();
     const meshes = []; root.traverse(function (o) { if (o.isMesh) meshes.push(o); });
-    // The shape the texture is fixed to: each skin point's average place through the action. Measured from the
-    // middle like this, no pose ever stretches the texture more than half way, so a still frame keeps an even grain.
+    // each skin point's average place through the action: dots spread evenly over this shape stay close to even in
+    // every pose, and the thinning in each frame takes up what stretch there is
     const NS = 12, v = new T.Vector3(), refs = meshes.map(function (o) { return new Float32Array(o.geometry.attributes.position.count * 3); });
     for (let k = 0; k < NS; k++) {
       mixer.setTime(clip.duration * k / NS); root.updateMatrixWorld(true);
@@ -213,15 +380,13 @@
         }
       });
     }
-    meshes.forEach(function (o, mi) {
+    if (!S.mat) S.mat = new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide });
+    meshes.forEach(function (o) {
       const g = o.geometry;
-      const tg = new T.BufferGeometry(); tg.setAttribute('position', new T.BufferAttribute(refs[mi], 3)); if (g.index) tg.setIndex(g.index);
-      tg.computeVertexNormals();
-      g.setAttribute('refPos', tg.attributes.position); g.setAttribute('refNrm', tg.attributes.normal);
-      if (!g.attributes.normal) g.computeVertexNormals();
       if (g.morphAttributes) g.morphAttributes = {};
       o.material = S.mat; o.frustumCulled = false;
     });
+    const geo = geometry(T, meshes, refs);
     // room the whole action takes, sampled through one loop
     const box = new T.Box3(), tb = new T.Box3();
     for (let i = 0; i < 16; i++) {
@@ -242,14 +407,15 @@
     }
     const fwd = new T.Vector3(along === 'x' ? head : 0, 0, along === 'z' ? head : 0);
     S.key = key;
-    S.cur = { root: root, clip: clip, mixer: mixer, box: box, ctr: ctr, size: size, fwd: fwd, along: along, act: act, swim: f.three.swim };
+    S.cur = { root: root, clip: clip, mixer: mixer, box: box, ctr: ctr, size: size, fwd: fwd, along: along, act: act, swim: f.three.swim, geo: geo };
     return S.cur;
   }
 
-  // the camera: side on, the head to the right, turned by `a3turn`; an orthographic view so the texture's grain
-  // on the body matches the ground
+  // the camera: side on, the head to the right, turned by `a3turn`; an orthographic view, so a dot's size on the
+  // body matches the ground
   function frameCamera(S, L, cur, W, H, p) {
-    // side on only for now: a turned body can still show in a paused frame, so p.a3turn is ignored (its slider is hidden)
+    // side on only for now: p.a3turn is ignored and its slider hidden. The whole-dots render is pause-proof at any
+    // turn, so reading p.a3turn here again (and showing the slider) brings turning back.
     const T = L.THREE, turn = 0, aspect = W / H;
     // looking along f with the head to the right: right = f x up = fwd, so f = up x fwd
     const f0 = new T.Vector3(0, 1, 0).cross(cur.fwd).normalize();
@@ -289,60 +455,53 @@
     cur.root.updateMatrixWorld(true);
   }
 
-  function setTex(S) {
-    if (S.texRev === S.tileRev) return;
-    S.tex.image = S.tile; S.tex.needsUpdate = true; S.texRev = S.tileRev;
-  }
-
   Engine.render3D = function (E, frame) {
     const f = fig3(E); if (!f) return false;
     const p = E.p, ctx = E.ctx, W = E.W, H = E.H, hk = E.hdScale();
     if (p.format === 'reel' && E.inner.width !== Math.round(W * hk)) { E.inner.width = Math.round(W * hk); E.inner.height = Math.round(H * hk); }
-    const PW = Math.round(W * hk), PH = Math.round(H * hk), cv = tile(E, hk);
+    const S = E._3d || (E._3d = {});
+    // the ground's place: follow slides it past against the way the animal faces, as if the camera keeps pace with
+    // it, at about half the pace of the gait so a planted foot (which moves back at full pace) never matches it
+    const tsc = +p.tscale > 0 ? +p.tscale : 1;
+    let gx = 0, gy = 0;
+    if (p.a3drift) { const v = E.velocities()[0]; gx += v[0] * frame; gy += v[1] * frame; }
     const L = window.HIDE3D, m = model(f.three.file);
-    if (!Engine.supports3D()) failed = true;
-    if (!L || !m.gltf || failed) {
-      // until it has loaded (or where there is no WebGL): the ground alone, so the frame is never empty
-      if (!L && !failed) lib().catch(function () {});
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = ctx.createPattern(cv, 'repeat'); ctx.fillRect(0, 0, PW, PH);
+    if (!L || !m.gltf) {
+      // until it has loaded: the ground alone, so the frame is never empty
+      if (!L) lib().catch(function () {});
+      S.stats = null; drawDots(E, ctx, gx, gy, false);
       return true;
     }
-    let S;
-    try { S = gl(E, L); } catch (e) { failed = true; return Engine.render3D(E, frame); }
     const cur = setup(E, L, f, m.gltf);
-    if (S.cv.width !== PW || S.cv.height !== PH) S.r.setSize(PW, PH, false);
-    setTex(S);
     const view = frameCamera(S, L, cur, W, H, p);
-    const t = frame / 30 * (+p.tscale > 0 ? +p.tscale : 1);
+    const t = frame / 30 * tsc;
     pose(S, cur, view, p, t);
-    const ppw = PH / (2 * view.halfH);                          // screen pixels per world unit
-    S.U.K.value = ppw / cv.width; S.U.TX.value = cv.width; S.U.ALX.value = cur.along === 'x' ? 1 : 0;
-    S.bgU.TX.value = cv.width;
-    // follow: the ground slides past against the way the animal faces, as if the camera keeps pace with it. Its
-    // still body then stands out from the moving ground, and the legs still carry their own noise.
-    let ox = 0, oy = 0;
     if (p.a3path === 'follow') {
-      // at about half the pace of the gait, so a planted foot (which moves back at full pace) never matches it
-      const face = view.right.dot(cur.fwd), v = FOLLOW * PW / (2.6 * 30) * Math.max(0.05, +p.a3speed || 1) * (+p.tscale > 0 ? +p.tscale : 1);
-      ox += (face >= 0 ? 1 : -1) * Math.max(0.35, Math.abs(face)) * v * frame;
+      const face = view.right.dot(cur.fwd), v = FOLLOW * W / (2.6 * 30) * Math.max(0.05, +p.a3speed || 1) * tsc;
+      gx -= (face >= 0 ? 1 : -1) * Math.max(0.35, Math.abs(face)) * v * frame;
     }
-    if (p.a3drift) { const v = E.velocities()[0]; ox -= v[0] * frame * hk; oy += v[1] * frame * hk; }
-    S.bgU.OFS.value.set(ox, oy);
-    S.scene.overrideMaterial = null;
-    S.r.clear(); S.r.render(S.bg, S.bgCam); S.r.render(S.scene, S.cam);
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(S.cv, 0, 0, PW, PH);
-    ctx.imageSmoothingEnabled = true;
+    const ppw = H / (2 * view.halfH);                          // frame pixels per world unit
+    // enough skin dots for the closest framing at any turn, so turning never has to lay them again
+    const sz = cur.size, k = 1 / Math.max(0.2, +p.a3size || 1);
+    const ppwMax = H / (2 * Math.max(0.5 * Math.min(sz.x, sz.z) / (W / H * 0.86), 0.5 * sz.y / 0.8) * k);
+    skinDots(E, S, cur, Math.max(ppw, ppwMax));
+    const kept = bodyFrame(E, S, cur, view, ppw);
+    const ng = drawDots(E, ctx, gx, gy, true);
+    S.stats = { body: kept, ground: ng, skin: S.dots.n, want: Math.round(S.dots.rho * S.covered * CS * CS) };
     if (p.reveal > 0) {
       // "show the source": the body's depth (nearest white) laid over the noise, as the flat figures show their tones
-      const sz = cur.size, hd = 0.5 * (Math.abs(view.f.x) * sz.x + Math.abs(view.f.z) * sz.z) + 1e-3, dz = cur.root.position.dot(view.f), cam = S.cam;
-      cam.near = Math.max(0.01, view.D + dz - hd * 1.1); cam.far = view.D + dz + hd * 1.1; cam.updateProjectionMatrix();
-      S.scene.overrideMaterial = S.depthMat; S.r.clear(); S.r.render(S.scene, cam); S.scene.overrideMaterial = null;
-      ctx.globalAlpha = p.reveal; ctx.globalCompositeOperation = 'screen';
-      ctx.drawImage(S.cv, 0, 0, PW, PH);
-      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      let G = null; try { G = gl(E, L); } catch (e) { G = null; }
+      if (G) {
+        const PW = Math.round(W * hk), PH = Math.round(H * hk);
+        if (G.cv.width !== PW || G.cv.height !== PH) G.r.setSize(PW, PH, false);
+        const hd = 0.5 * (Math.abs(view.f.x) * sz.x + Math.abs(view.f.z) * sz.z) + 1e-3, dz = cur.root.position.dot(view.f), cam = S.cam;
+        cam.near = Math.max(0.01, view.D + dz - hd * 1.1); cam.far = view.D + dz + hd * 1.1; cam.updateProjectionMatrix();
+        S.scene.overrideMaterial = G.depthMat; G.r.clear(); G.r.render(S.scene, cam); S.scene.overrideMaterial = null;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = p.reveal; ctx.globalCompositeOperation = 'screen';
+        ctx.drawImage(G.cv, 0, 0, PW, PH);
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      }
     }
     return true;
   };
