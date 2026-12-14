@@ -9,7 +9,7 @@ HIDE is a free browser tool from [jas.black](https://jas.black) for making illus
 - **Noise:** the picture exists only while the noise moves. Pause it or screenshot it and every frame is plain noise.
 - **Magic eye:** an animated stereogram. Relax your eyes until the two dots become three and the picture lifts off the pattern.
 
-**3D figures:** eighteen animals and a runner (horse, wolf, husky, tiger, T. rex, shark, dolphin, seagull and more) gallop, swim or fly with the noise fixed to their bodies, so every leg carries its own patch of noise and the figure looks solid. Pick an action (most of them can also walk, jump, attack, eat or stand still), speed, angle and size, and let it run with the ground sliding past, on the spot, or across the frame. In magic eye mode they give their real depth.
+**3D figures:** eighteen animals and a runner (horse, wolf, husky, tiger, T. rex, shark, dolphin, seagull and more) gallop, swim or fly with the noise fixed to their bodies, so every leg carries its own patch of noise and the figure looks solid. Pick an action (most of them can also walk, jump, attack, eat or stand still), speed and size, and let it run with the ground sliding past, on the spot, or across the frame. In magic eye mode they give their real depth.
 
 Drop in your own picture or video and size it, turn it or drag it into place. A file with a plain or see-through background (an icon, a logo, a product shot) is cut out automatically, so only the object is hidden.
 

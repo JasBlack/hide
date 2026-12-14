@@ -249,7 +249,8 @@
   // the camera: side on, the head to the right, turned by `a3turn`; an orthographic view so the texture's grain
   // on the body matches the ground
   function frameCamera(S, L, cur, W, H, p) {
-    const T = L.THREE, turn = (+p.a3turn || 0) * Math.PI / 180, aspect = W / H;
+    // side on only for now: a turned body can still show in a paused frame, so p.a3turn is ignored (its slider is hidden)
+    const T = L.THREE, turn = 0, aspect = W / H;
     // looking along f with the head to the right: right = f x up = fwd, so f = up x fwd
     const f0 = new T.Vector3(0, 1, 0).cross(cur.fwd).normalize();
     const f = f0.clone().applyAxisAngle(new T.Vector3(0, 1, 0), turn);
