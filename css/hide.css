@@ -108,7 +108,7 @@ button { cursor: pointer; }
 /* key-hint bar: real shortcuts only, one lowercase word each; hidden on touch */
 footer.keys { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 8.5px; color: var(--muted); letter-spacing: .08em; padding: 2px 4px; }
 kbd { display: inline-block; min-width: 14px; padding: 0 4px; margin: 0 1px; border-radius: 3px; border: 1px solid var(--keyline); background: var(--key); box-shadow: 0 1px 0 var(--keyshadow); font: 500 8.5px/14px var(--font-ui); color: var(--text); text-align: center; }
-@media (hover: none) and (pointer: coarse) { footer.keys { display: none; } }
+@media (hover: none), (pointer: coarse), (max-width: 600px) { footer.keys { display: none; } }   /* phones and tablets: no keyboard, no right-click */
 
 /* ---- panels ---- */
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 13px 12px; display: flex; flex-direction: column; gap: 10px; }
