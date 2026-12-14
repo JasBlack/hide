@@ -39,10 +39,15 @@ button { cursor: pointer; }
   padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px));
 }
 
-/* ---- top bar: actions left, title centred, guide / full screen / theme / the eye on the right ---- */
+/* ---- top bar: title and status left, mode and record centred, guide / full screen / theme / the eye right (as in FAULT) ---- */
 .top { min-height: 42px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 14px; padding: 0 4px; }
 .top .l, .top .r { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .top .r { justify-content: flex-end; }
+.top .m { display: flex; align-items: center; gap: 8px; }
+.top .m .seg { width: 210px; }
+.top .m .seg button { height: 28px; white-space: nowrap; }
+.top .readout { margin-left: 22px; }
+#screen { cursor: pointer; }
 .brand { display: inline-flex; align-items: center; gap: 10px; margin: 0; font: 800 13px/1 var(--font-title); letter-spacing: .32em; margin-right: -.32em; text-transform: uppercase; white-space: nowrap; cursor: default; }
 .brand::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
 .held .brand::before { background: var(--accent2); box-shadow: 0 0 8px var(--accent2); }
@@ -80,9 +85,7 @@ button { cursor: pointer; }
 .console { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 
 /* the stage: a near-black well with an inner bevel, the picture centred in it */
-.monitor-top { display: flex; align-items: center; gap: 10px; min-height: 30px; }
-.monitor-top .seg { width: 230px; }
-.readout { margin-left: auto; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 9px; letter-spacing: .08em; }
+.readout { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 9px; letter-spacing: .08em; }
 .readout .led { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 4px rgba(57, 255, 136, .47); }
 .held .readout .led { background: var(--accent2); box-shadow: 0 0 4px rgba(139, 108, 255, .55); }
 .held #state { color: var(--accent2); }
@@ -133,6 +136,8 @@ kbd { display: inline-block; min-width: 14px; padding: 0 4px; margin: 0 1px; bor
 .seg button:hover { color: var(--text); }
 .seg button[aria-pressed="true"] { background: var(--key); color: var(--text); box-shadow: 0 1px 0 var(--keyshadow), 0 0 0 1px var(--keyline); }
 .seg button[aria-pressed="true"]::before { background: var(--accent); box-shadow: var(--glow-g); }
+#format { grid-auto-columns: minmax(max-content, 1fr); }   /* "reel + text" gets the room it needs */
+#format button { padding: 0 6px; }
 .seg.wrap { display: flex; flex-wrap: wrap; }   /* a short last row stretches, so the tray never has a hole */
 .seg.wrap button { flex: 1 0 22%; }
 #pattern button:not([data-v="art"]) { display: none; }   /* the look tiles pick the pattern; this tray only offers your own picture */
@@ -207,8 +212,7 @@ select option { background: var(--panel); color: var(--text); }
   .workbench { grid-row: 1 / span 2; }
 }
 @media (max-width: 860px) {
-  .transport .lg { display: none; }
-  .monitor-top .seg { width: auto; flex: 1; }
+  .top .readout { display: none; }   /* the picture itself freezes on a tap, so the clock can go when space is short */
 }
 
 /* ---- phones (family breakpoint 600px; landscape phones by pointer and height) -------------------------------
@@ -225,7 +229,6 @@ select option { background: var(--panel); color: var(--text); }
   #guidebtn { padding: 0 9px; }
   .transport .lg { display: none; }
   .readout { display: none; }
-  .monitor-top:empty, .monitor-top:not(:has(.seg)) { display: none; }
   .monitor { padding: 0; background: none; min-height: 0; justify-self: center; border-radius: 8px; }
   .monitor::after { display: none; }
   #screen { max-height: var(--mon-h); border-radius: 8px; }
@@ -240,8 +243,7 @@ select option { background: var(--panel); color: var(--text); }
   #msg.bad::before { background: var(--err); box-shadow: 0 0 6px var(--err); }
   .take { grid-area: take; justify-content: center; }
   .take .key { margin-left: 0; height: 40px; border-color: var(--accent); color: var(--accent); }
-  .workbench { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "mon" "take"; gap: 8px; align-items: start; --mon-h: 46vh; }
-  .monitor-top { grid-area: top; }
+  .workbench { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "mon" "take"; gap: 8px; align-items: start; --mon-h: 46vh; }
   .monitor { grid-area: mon; }
 
   /* thumb-sized, still on the family scale */
@@ -278,19 +280,19 @@ select option { background: var(--panel); color: var(--text); }
     position: sticky; top: 0; z-index: 7; margin-inline: -12px; padding: calc(env(safe-area-inset-top, 0px) + 6px) 12px 8px;
     grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 32px 32px; row-gap: 8px; background: var(--case);
   }
-  .top .m { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 12px; min-width: 0; }
-  .top .m .seg { flex: 1; min-width: 0; max-width: 200px; }
+  .top .l { grid-column: 1; grid-row: 1; }
+  .top .m { grid-column: 1 / -1; grid-row: 2; min-width: 0; }   /* row 2: mode beside record */
+  .top .m .seg { flex: 1; width: auto; min-width: 0; }
   .top .m .seg button { height: 26px; padding: 0 4px; gap: 4px; white-space: nowrap; }
+  .top .m .rec { flex: none; padding: 0 14px; }
   .brand { letter-spacing: .2em; margin-right: -.2em; }   /* phones: 13px with .2em, the same in every tool */
   .wide-only { display: none; }
   .top .r { grid-column: 2; grid-row: 1; gap: 6px; }
-  .top .l { grid-column: 1 / -1; grid-row: 2; }
-  .top .l > .key { flex: 1; min-width: 0; padding: 0 6px; }
   .bench { display: contents; }
   .workbench { order: 1; }
   .c-left { order: 2; } .c-right { order: 3; }
   .workbench {
-    position: sticky; top: calc(env(safe-area-inset-top, 0px) + 86px); z-index: 5; grid-template-areas: "top" "mon" "take" "tabs";
+    position: sticky; top: calc(env(safe-area-inset-top, 0px) + 86px); z-index: 5; grid-template-areas: "mon" "take" "tabs";
     margin-inline: -12px; padding: 0 12px 8px; background: var(--case); border-bottom: 1px solid var(--line); box-shadow: 0 12px 14px -12px rgba(0, 0, 0, .55);
   }
   .tabs { grid-area: tabs; display: flex; gap: 3px; padding: 3px; border: 1px solid var(--keyline); border-radius: var(--r-well); background: var(--well); }
@@ -381,7 +383,7 @@ a.jb-mi:hover,a.jb-mi:focus-visible{background:var(--key,#222326);outline:none}
 .jb-tag b{font-weight:800}
 .jb-tag button{background:none;border:0;color:var(--muted,#8a8b90);font:14px/1 'IBM Plex Mono',monospace;cursor:pointer;padding:0 0 0 4px}
 
-/* very narrow phones (360 px Android): keep "magic eye" on one line beside the title */
+/* very narrow phones (360 px Android): keep "magic eye" on one line beside record */
 @media (max-width: 380px) {
   .top .m { gap: 8px; }
   .top .m .seg button { font-size: 9px; letter-spacing: 0; padding: 0 3px; }

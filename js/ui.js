@@ -322,7 +322,7 @@
         if (b.dataset.v !== E.p.mode) {
           applyLook(b.dataset.v === 'stereo' ? 'lava' : 'ghost');
           say(b.dataset.v === 'stereo' ? 'Hold it close, look through it, pull back until the two dots become three.'
-            : 'Press and hold the picture to freeze it.');
+            : 'Tap the picture to freeze it.');
         }
         return;
       }
@@ -411,8 +411,7 @@
       const im = new Image(); im.onload = function () { ready(im); }; im.onerror = failed; im.src = url;
     }
   }
-  $('open').addEventListener('click', function () { $('file').click(); });
-  $('file').addEventListener('change', function () { loadFile($('file').files[0]); $('file').value = ''; });
+    $('file').addEventListener('change', function () { loadFile($('file').files[0]); $('file').value = ''; });
   const mon = $('monitor');
   ['dragenter', 'dragover'].forEach(function (n) { mon.addEventListener(n, function (e) { e.preventDefault(); mon.classList.add('drop'); }); });
   ['dragleave', 'drop'].forEach(function (n) { mon.addEventListener(n, function (e) { e.preventDefault(); mon.classList.remove('drop'); }); });
@@ -422,26 +421,21 @@
   function setPlaying(on) {
     ui.playing = on;
     app.classList.toggle('held', !on);
-    $('hold').setAttribute('aria-pressed', String(!on));
-    $('hold').textContent = on ? 'hold' : 'release';
     $('play').innerHTML = on ? '&#10074;&#10074;' : '&#9654;&#xFE0E;';
     $('play').setAttribute('aria-label', on ? 'Pause' : 'Play');
     const m = E.media;
     if (m && m.tagName === 'VIDEO') { if (on) m.play().catch(function () {}); else m.pause(); }
     sync();
   }
-  $('hold').addEventListener('click', function () { setPlaying(!ui.playing); });
   $('play').addEventListener('click', function () { setPlaying(!ui.playing); });
-  canvas.addEventListener('pointerdown', function () { if (ui.playing && !ui.busy) { ui.heldByPointer = true; setPlaying(false); } });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) {
-    canvas.addEventListener(n, function () { if (ui.heldByPointer) { ui.heldByPointer = false; setPlaying(true); } });
-  });
+  // a tap or click on the picture freezes it; another lets it run
+  canvas.addEventListener('click', function () { if (!ui.busy) setPlaying(!ui.playing); });
   document.addEventListener('keydown', function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest('.jb-menu-wrap, dialog'))) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     const k = e.key.toLowerCase();
     if (e.code === 'Space') { if (e.target.tagName === 'BUTTON') return; e.preventDefault(); setPlaying(!ui.playing); }
-    else if (k === 'o') $('open').click();
+    else if (k === 'o') $('file').click();
     else if (k === 'r') $('record').click();
     else if (k === 'm') { const b = $('mode').querySelector('button[aria-pressed="false"]'); if (b) b.click(); }
     else if (k === 'g') openGuide();
@@ -630,11 +624,6 @@
   const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   try { if (iOS && window.top !== window) document.documentElement.classList.add('nozoomfix'); } catch (e) { document.documentElement.classList.add('nozoomfix'); }
 
-  // phones held upright: the mode switch sits in the title row, so the picture keeps the room above it
-  const modeHome = $('mode').parentNode, modeNext = $('mode').nextSibling, titleRow = app.querySelector('.top .m');
-  function placeMode() { if (phone.matches) titleRow.appendChild($('mode')); else modeHome.insertBefore($('mode'), modeNext); }
-  if (phone.addEventListener) phone.addEventListener('change', placeMode);
-  placeMode();
 
   // ---- boot --------------------------------------------------------------------------------
   E.set({ source: 'figure', figure: FIGS.jaseye ? 'jaseye' : 'eye', levels: 3, text: 'JAS' });

@@ -27,13 +27,18 @@
 <body>
 <div class="app" id="app" data-tab="look" data-shape="tall">
   <header class="top">
-    <div class="l transport">
-      <button class="key primary" id="open" type="button">open<span class="lg"> image / video</span></button>
-      <button class="key" id="hold" type="button" aria-pressed="false">hold</button>
+    <div class="l"><h1 class="brand">HIDE</h1>
+      <div class="readout"><i class="led" aria-hidden="true"></i><span id="state">LIVE</span><span id="clock">00:00</span>
+        <button class="key" id="play" type="button" aria-label="Pause" title="Freeze / play (space, or tap the picture)">&#10074;&#10074;</button></div>
+    </div>
+    <div class="m transport">
+      <div class="seg" id="mode" data-p="mode" role="group" aria-label="Mode">
+        <button type="button" data-v="motion">motion<span class="wide-only"> only</span></button>
+        <button type="button" data-v="stereo">magic eye</button>
+      </div>
       <button class="key ink rec" id="record" type="button">record</button>
       <input id="file" type="file" accept="image/*,video/*" hidden>
     </div>
-    <div class="m"><h1 class="brand">HIDE</h1></div>
     <div class="r">
       <button class="key" id="guidebtn" type="button" aria-label="Guide" title="Guide (G)">guide</button>
       <button class="key ico" id="fs" type="button" title="Full screen" aria-label="Full screen"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M1 5V1h4M9 1h4v4M13 9v4H9M5 13H1V9"/></svg></button>
@@ -126,17 +131,9 @@
     </aside>
 
     <section class="workbench" aria-label="Stage">
-      <div class="monitor-top">
-        <div class="seg" id="mode" data-p="mode" role="group" aria-label="Mode">
-          <button type="button" data-v="motion">motion<span class="wide-only"> only</span></button>
-          <button type="button" data-v="stereo">magic eye</button>
-        </div>
-        <div class="readout"><i class="led" aria-hidden="true"></i><span id="state">LIVE</span><span id="clock">00:00</span>
-          <button class="key" id="play" type="button" aria-label="Pause" title="Hold / play (space)">&#10074;&#10074;</button></div>
-      </div>
       <div class="monitor" id="monitor"><canvas id="screen" width="720" height="1280" role="img" aria-label="A field of pattern with a hidden picture. It shows only in motion, or in depth when viewed as a stereogram."></canvas></div>
       <div class="side">
-        <div id="msg" role="status" aria-live="polite">Press and hold the picture to freeze it. Nothing is uploaded.</div>
+        <div id="msg" role="status" aria-live="polite">Tap the picture to freeze it. Nothing is uploaded.</div>
         <div class="take" id="take" hidden><span id="takeinfo"></span><button class="key" id="savetake" type="button">save take</button></div>
       </div>
       <!-- phones: one settings section at a time, picked here -->
@@ -147,7 +144,7 @@
         <button type="button" data-tab="carrier" aria-pressed="false">carrier</button>
         <button type="button" data-tab="take" aria-pressed="false">take</button>
       </nav>
-      <footer class="keys"><span><kbd>space</kbd> hold <kbd>O</kbd> open <kbd>R</kbd> record <kbd>M</kbd> mode <kbd>G</kbd> guide</span><span>right-click a setting resets it</span></footer>
+      <footer class="keys"><span><kbd>space</kbd> freeze <kbd>O</kbd> open <kbd>R</kbd> record <kbd>M</kbd> mode <kbd>G</kbd> guide</span><span>right-click a setting resets it</span></footer>
     </section>
 
     <aside class="console c-right" aria-label="Settings">
@@ -282,7 +279,7 @@
   <dialog id="guide" class="guide" aria-labelledby="gTitle">
     <button type="button" class="g-close" id="gClose" aria-label="Close guide">&times;</button>
     <h1 id="gTitle">Every frame is noise.<br>The picture lives in the motion.</h1>
-    <p><strong>Start:</strong> pick a <strong>look</strong>, then a <strong>figure</strong>, your own <strong>words</strong>, or <strong>open</strong> a picture or video (or drop one on the stage). Press <strong>record</strong> for a take: it renders frame by frame, so it comes out smooth. Right-click any setting to put it back.</p>
+    <p><strong>Start:</strong> pick a <strong>look</strong>, then a <strong>figure</strong>, your own <strong>words</strong>, or choose <strong>your file</strong> under source to use a picture or video (or drop one on the stage). Press <strong>record</strong> for a take: it renders frame by frame, so it comes out smooth. Right-click any setting to put it back.</p>
     <h3>Two ways to hide</h3>
     <p><strong>Motion only:</strong> each tone of the picture gets its own field of noise, sliding at its own speed. Every frame is even clutter, so a pause or a screenshot shows nothing. Your eyes group what moves together, and that&rsquo;s the picture.</p>
     <p><strong>Magic eye:</strong> a strip of pattern repeats across the frame. Where the picture is, the repeat is a few pixels shorter, which reads as nearer once your eyes relax. Hold the phone close, look through it, then pull back slowly until the two dots become three. It works paused, printed or screenshotted.</p>
@@ -290,7 +287,7 @@
     <p><strong>reel + text</strong> frames the picture for Instagram with a title and small print; <em>*stars*</em> colour a word. <strong>HD</strong> saves 1080 &times; 1920. Pick <em>exactly 3 seconds</em> or <em>6 seconds</em> under loop length and the take loops cleanly. With <em>flash the pause tiles</em> on, the pause games show TOO SOON, YOU GOT IT! and ALMOST for one frame each.</p>
     <h3>Pairs with FAULT</h3>
     <p>Record in FAULT and open it here as the source: 3 to 5 tones work best. Or save a take here and open it in FAULT. Looks that treat each frame on its own keep the secret; feedback smears what moves and gives it away, so use shear or compass with a short particle life.</p>
-    <p><strong>Keys:</strong> <strong>space</strong> holds the picture, <strong>O</strong> opens a file, <strong>R</strong> records, <strong>M</strong> switches mode, <strong>G</strong> opens this guide. Press and hold the picture to freeze it.</p>
+    <p><strong>Keys:</strong> <strong>space</strong> or a tap on the picture freezes it, <strong>O</strong> opens a file, <strong>R</strong> records, <strong>M</strong> switches mode, <strong>G</strong> opens this guide. Press and hold the picture to freeze it.</p>
     <p class="g-small">Everything runs in your browser and nothing is uploaded.</p>
   </dialog>
 </div>
