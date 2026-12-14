@@ -177,6 +177,9 @@
     sway: function (v) { return (+v).toFixed(2); },
     speed: function (v) { return (+v).toFixed(1) + ' px/frame'; },
     angle: function (v) { return v + '°'; },
+    a3speed: function (v) { return (+v).toFixed(2) + '×'; },
+    a3turn: function (v) { return +v === 0 ? 'side on' : v + '°'; },
+    a3size: function (v) { return Math.round(v * 100) + '%'; },
     life: function (v) { return +v === 0 ? 'forever' : v + ' frames'; },
     size: function (v) { return (+v).toFixed(2) + '×'; },
     density: function (v) { return (+v).toFixed(2) + '×'; },
@@ -230,6 +233,18 @@
     $('textrow').hidden = p.source !== 'text'; $('wordtimerow').hidden = p.source !== 'text'; $('textsizerow').hidden = p.source !== 'text';
     $('font').value = p.font || 'archivo'; $('titlefont').value = p.titlefont || 'inter'; $('titlestyle').value = p.titlestyle || 'plain'; $('accent').value = p.accent || '#39ff88';
     $('outlinerow').hidden = $('flashrow').hidden = !(FIGS[p.figure] && FIGS[p.figure].overlay);
+    const f3 = p.source === 'figure' && FIGS[p.figure] && FIGS[p.figure].three;
+    $('fig3row').hidden = !f3;
+    if (f3) {
+      const acts = f3.acts, sel = $('a3act');
+      if (sel.dataset.fig !== p.figure) {
+        sel.textContent = ''; acts.forEach(function (a) { const o = document.createElement('option'); o.value = a; o.textContent = a; sel.appendChild(o); });
+        sel.dataset.fig = p.figure;
+      }
+      sel.value = acts.indexOf(p.a3act) >= 0 ? p.a3act : acts[0]; sel.disabled = acts.length < 2;
+      $('a3credit').textContent = f3.credit ? 'Model: ' + f3.credit + '. Simplified for HIDE.' : ''; $('a3credit').hidden = !f3.credit;
+      $('a3drift').closest('label').hidden = stereo; $('a3hint').hidden = stereo;
+    }
     $('glyphrow').hidden = p.carrier !== 'glyphs';
     $('motionhint').textContent = MOTION_HINT[p.motion];
     if (document.activeElement !== $('text')) $('text').value = p.text;
@@ -344,9 +359,24 @@
   const FIGS = window.MotionOnly.FIGURES;
   FIG_ORDER.concat(Object.keys(FIGS).filter(function (k) { return FIG_ORDER.indexOf(k) < 0; })).forEach(function (id) {
     if (!FIGS[id]) return;
-    const o = document.createElement('option'); o.value = id; o.textContent = FIGS[id].label || id; $('figure').appendChild(o);
+    const o = document.createElement('option'); o.value = id; o.textContent = FIGS[id].label || id;
+    // grouped figures (the 3D animals) sit together under their own heading
+    let box = $('figure');
+    if (FIGS[id].group) {
+      box = Array.prototype.find.call($('figure').children, function (g) { return g.tagName === 'OPTGROUP' && g.label === FIGS[id].group; });
+      if (!box) { box = document.createElement('optgroup'); box.label = FIGS[id].group; $('figure').insertBefore(box, $('figure').firstChild); }
+    }
+    box.appendChild(o);
   });
-  function setFigure(id) { E.set({ source: 'figure', figure: id, levels: FIG_TONES[id] || 2 }); if (FIGS[id] && FIGS[id].patch) E.set(FIGS[id].patch); sync(); }
+  function setFigure(id) {
+    E.set({ source: 'figure', figure: id, levels: FIG_TONES[id] || 2 }); if (FIGS[id] && FIGS[id].patch) E.set(FIGS[id].patch);
+    if (FIGS[id] && FIGS[id].three) {
+      if (window.MotionOnly.supports3D && !window.MotionOnly.supports3D()) say('3D figures need WebGL, which this browser has turned off.', true);
+      else E.ready().then(function (ok) { if (!ok) say('The 3D figure could not load. Check the connection and pick it again.', true); });
+    }
+    sync();
+  }
+  $('a3act').addEventListener('change', function () { E.set({ a3act: $('a3act').value }); sync(); });
   // loop length: speed a figure up or down so one loop lasts exactly 3 or 6 seconds
   const LOOPS = {"cctv": 8, "scroll": 7.5, "robot": 6.5, "flood": 8, "bear": 8, "strings": 8, "vote": 6, "fist": 6, "censor": 7, "spider": 7, "shark": 8, "aubergine": 6, "kiss": 6, "pole": 7, "flasher": 6, "devil": 6, "hand": 7, "roach": 7, "dino": 6, "banana": 7, "ghost": 2.5, "boo": 4, "cat": 5, "ufo": 6, "peek": 5, "bounce": 8, "pong": 6, "heart": 3, "jaseye": 5, "goat": 2, "skull": 2.5, "finger": 2.5, "bum": 4};
   function applyLoop() {
@@ -635,6 +665,7 @@
     let out = null, err = null;
     try {
       const codec = await pickCodec(canvas.width, canvas.height);
+      if (!(await E.ready())) say('The 3D figure has not loaded, so the take shows plain noise.', true);
       if (codec && await loadMuxer()) { ui.busy = true; out = await encodeTake(codec, frames); }
       else { say('Recording live for ' + ui.dur + ' seconds. Keep this tab in front.'); out = await recordLive(ui.dur); }
     } catch (e) { err = e; }

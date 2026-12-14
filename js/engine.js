@@ -119,7 +119,8 @@
       ground: '#000000', balance: 0.5, invert: false, seed: 7, reveal: 0, hd: false, clean: 0.5,
       source: 'figure', figure: 'eye', text: 'JAS', decoyText: '', sway: 1, life: 0,
       mode: 'motion', repeat: 104, relief: 0.17, pattern: 'contour', pdrift: 0, guides: true, fresh: true, fat: 4, soft: 4, puff: 0.5, wordtime: 0, title: '', tscale: 1, textsize: 1, font: 'archivo', titlesize: 1, titlefont: 'inter', titlestyle: 'plain', accent: '#39ff88', outline: true, flash: true,
-      mscale: 1, mrot: 0, mx: 0, my: 0, cutout: false, cuttol: 0.15
+      mscale: 1, mrot: 0, mx: 0, my: 0, cutout: false, cuttol: 0.15,
+      a3act: 'run', a3speed: 1, a3turn: 0, a3size: 1, a3path: 'follow', a3drift: false
     };
     this.media = null;          // HTMLImageElement | HTMLVideoElement for image/video sources
     this.frame = 0;
@@ -131,6 +132,7 @@
 
   Engine.FORMATS = FORMATS;
   Engine.CARRIERS = CARRIERS;
+  Engine.shape = shape;          // used by the 3D figures to draw the look's particles into a texture
   Engine.FIGURES = {};          // id -> { label, loop, draw(c, w, h, t) }, filled in by the figure files
 
   Engine.prototype.set = function (patch) {
@@ -196,6 +198,7 @@
 
   // Sprite carriers (letters, little eyes) are drawn once per colour and per rotation into an atlas, then stamped.
   const ROT = 8;
+  Engine.ROT = ROT;
   Engine.prototype.buildSprites = function () {
     const p = this.p;
     this.sprites = null;
@@ -701,7 +704,12 @@
     if (REEL_EYE && REEL_EYE.complete && REEL_EYE.naturalWidth) o.drawImage(REEL_EYE, REEL.W / 2 - EYE_S / 2, y0 + H + EYE_Y - EYE_S / 2, EYE_S, EYE_S);
   };
 
+  // A take waits for anything that loads late (the 3D figures load their model the first time they are picked).
+  Engine.prototype.ready = function () { return Engine.ready3D ? Engine.ready3D(this) : Promise.resolve(true); };
+
   Engine.prototype.renderMotion = function (frame) {
+    // 3D figures draw themselves: the noise is fixed to the body, so it rides along with every limb
+    if (Engine.render3D && Engine.render3D(this, frame)) return;
     const p = this.p, ctx = this.ctx, W = this.W, H = this.H, K = p.levels, n = this.n;
     const FW = this.FW, FH = this.FH, pad = this.pad, mw = this.mw, mh = this.mh;
     this.drawSource(frame / 30);

@@ -1,0 +1,23 @@
+3D model credits
+
+horse: by Quaternius, CC0 (https://quaternius.com/packs/ultimateanimatedanimals.html)
+deer: by Quaternius, CC0 (https://quaternius.com/packs/ultimateanimatedanimals.html)
+stag: by Quaternius, CC0 (https://quaternius.com/packs/ultimateanimatedanimals.html)
+wolf: by Quaternius, CC0 (https://quaternius.com/packs/ultimateanimatedanimals.html)
+husky: by Quaternius, CC0 (https://quaternius.com/packs/ultimateanimatedanimals.html)
+shiba: by Quaternius, CC0 (https://quaternius.com/packs/ultimateanimatedanimals.html)
+fox: by Quaternius, CC0 (https://quaternius.com/packs/ultimateanimatedanimals.html)
+trex: by Quaternius, CC0 (https://quaternius.com/packs/animateddinosaurs.html)
+raptor: by Quaternius, CC0 (https://quaternius.com/packs/animateddinosaurs.html)
+parasaur: by Quaternius, CC0 (https://quaternius.com/packs/animateddinosaurs.html)
+shark: by Quaternius, CC0 (https://quaternius.com/packs/animatedfish.html)
+dolphin: by Quaternius, CC0 (https://quaternius.com/packs/animatedfish.html)
+fish: by Quaternius, CC0 (https://quaternius.com/packs/animatedfish.html)
+runner: by Quaternius, CC0 (https://quaternius.com/packs/universalanimationlibrary.html)
+tiger: "Running Tiger" by Amil (francescolima74) (https://sketchfab.com/francescolima74), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), source https://sketchfab.com/3d-models/running-tiger-fc2c7fd74dd04e39935803b884c77258
+panther: "Panther - red - animated" by nolanfa (https://sketchfab.com/nolanfa), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), source https://sketchfab.com/3d-models/panther-red-animated-5d7aec71bf1e4036a455824d57371585
+leopard: "Leopard Animation Run" by GremorySaiyan (https://sketchfab.com/GremorySaiyan), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), source https://sketchfab.com/3d-models/leopard-animation-run-5a36868106f843d4a24d87334f1550fe
+rabbit: "Rabbit Rigged" by FourthGreen (https://sketchfab.com/FourthGreen), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), source https://sketchfab.com/3d-models/rabbit-rigged-e7213589744d436b9d96e2dbb31198a5
+seagull: "Low-Poly Seagull Animated" by Jamie McFarlane (https://sketchfab.com/jamiemcfarlane), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), source https://sketchfab.com/3d-models/low-poly-seagull-animated-bff3cd3d48e249e8b5afa7416c6c39f8
+
+Changes: all files here were reduced for web use. Textures and materials were removed (one plain material), unused animations were removed, kept animations were renamed and their keyframes resampled. For the CC BY 4.0 models (tiger, panther, leopard, rabbit, seagull) these are modified versions of the originals: textures and unused animations removed.

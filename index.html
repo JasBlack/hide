@@ -105,6 +105,24 @@
           <label class="check" id="outlinerow"><input type="checkbox" id="outline" data-p="outline"> pause game outline</label>
           <label class="check" id="flashrow"><input type="checkbox" id="flash" data-p="flash"> flash the pause tiles</label>
           <select id="looplen"><option value="0">natural speed</option><option value="3">exactly 3 seconds</option><option value="6">exactly 6 seconds</option></select>
+          <div id="fig3row">
+            <label for="a3act">action</label>
+            <select id="a3act"></select>
+            <div class="ctl"><label for="a3speed">speed</label><output id="a3speed-o"></output>
+              <input type="range" id="a3speed" data-p="a3speed" min="0.25" max="2" step="0.05"></div>
+            <div class="ctl"><label for="a3turn">turn</label><output id="a3turn-o"></output>
+              <input type="range" id="a3turn" data-p="a3turn" min="-180" max="180" step="5"></div>
+            <div class="ctl"><label for="a3size">size</label><output id="a3size-o"></output>
+              <input type="range" id="a3size" data-p="a3size" min="0.4" max="1.6" step="0.05"></div>
+            <div class="seg" id="a3path" data-p="a3path" role="group" aria-label="Path">
+              <button type="button" data-v="follow">follow</button>
+              <button type="button" data-v="spot">on the spot</button>
+              <button type="button" data-v="across">across</button>
+            </div>
+            <label class="check"><input type="checkbox" id="a3drift" data-p="a3drift"> ground drifts too</label>
+            <p class="hint" id="a3hint">The noise rides on the body, so every leg carries its own patch. Follow slides the ground past it, which shows it best. Pause it and the animal is gone.</p>
+            <p class="hint" id="a3credit"></p>
+          </div>
         </div>
         <div class="field" id="textrow">
           <label for="text">Words. Enter for a new line, | for the next word. Magic eye: 6 letters a word at most.</label>
@@ -297,6 +315,7 @@
     <p><strong>Start:</strong> pick a <strong>look</strong>, then a <strong>figure</strong>, your own <strong>words</strong>, or choose <strong>your file</strong> under source to use a picture or video (or drop one on the stage). Press <strong>record</strong> for a take: it renders frame by frame, so it comes out smooth. Right-click any setting to put it back.</p>
     <h3>Two ways to hide</h3>
     <p><strong>Noise:</strong> each tone of the picture gets its own field of noise, sliding at its own speed. Every frame is even clutter, so a pause or a screenshot shows nothing. Your eyes group what moves together, and that&rsquo;s the picture.</p>
+    <p><strong>3D figures:</strong> the animals marked 3D wear the noise on their skin, so each leg carries its own patch as it runs and the body looks solid. Pause it and the animal is gone. Set the action, speed, turn and size. <em>Follow</em> keeps it in frame while the ground slides past, which shows it best; it can also run on the spot or across.</p>
     <p><strong>Magic eye:</strong> a strip of pattern repeats across the frame. Where the picture is, the repeat is a few pixels shorter, which reads as nearer once your eyes relax. Hold the phone close, look through it, then pull back slowly until the two dots become three. It works paused, printed or screenshotted.</p>
     <h3>Takes</h3>
     <p><strong>reel + text</strong> frames the picture for Instagram with a title above and hide.jas.black with the JAS.BLACK eye below; <em>*stars*</em> colour a word. <strong>HD</strong> saves 1080 &times; 1920. Pick <em>exactly 3 seconds</em> or <em>6 seconds</em> under loop length and the take loops cleanly. With <em>flash the pause tiles</em> on, the pause games show TOO SOON, YOU GOT IT! and ALMOST for one frame each.</p>
@@ -306,10 +325,11 @@
     <p class="g-small">Everything runs in your browser and nothing is uploaded.</p>
   </dialog>
 </div>
-<script src="js/engine.js?v=fe63bac9"></script>
+<script src="js/engine.js?v=752573dc"></script>
 <script src="js/figures.js?v=9cf64211"></script>
+<script src="js/figures3d.js?v=95036018"></script>
 <script src="js/tiles.js?v=c176dcfc"></script>
-<script src="js/ui.js?v=c94710ca"></script>
+<script src="js/ui.js?v=e20591cd"></script>
 <script src="js/family-eye.js?v=60820094"></script>
 <script src="js/right-click-reset.js?v=7ffb052b"></script>
 </body>

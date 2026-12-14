@@ -9,6 +9,8 @@ HIDE is a free browser tool from [jas.black](https://jas.black) for making illus
 - **Noise:** the picture exists only while the noise moves. Pause it or screenshot it and every frame is plain noise.
 - **Magic eye:** an animated stereogram. Relax your eyes until the two dots become three and the picture lifts off the pattern.
 
+**3D figures:** eighteen animals and a runner (horse, wolf, husky, tiger, T. rex, shark, dolphin, seagull and more) gallop, swim or fly with the noise fixed to their bodies, so every leg carries its own patch of noise and the figure looks solid. Pick a gait, speed, angle and size, and let it run with the ground sliding past, on the spot, or across the frame. In magic eye mode they give their real depth.
+
 Drop in your own picture or video and size it, turn it or drag it into place. A file with a plain or see-through background (an icon, a logo, a product shot) is cut out automatically, so only the object is hidden.
 
 Takes render frame by frame and save as MP4 (or WebM), ready for Instagram at 720 × 1280, or 1080 × 1920 with HD on. Everything runs in the browser and nothing is uploaded.
@@ -71,6 +73,9 @@ HIDE follows the JAS.BLACK tools design kit:
 | `css/fonts.css`, `fonts/` | Archivo 800 and IBM Plex Mono 400/500/600, with their OFL licences |
 | `js/engine.js` | The renderer: motion-only noise, stereograms, carriers, text and the reel frame |
 | `js/figures.js` | The built-in figures, including the topical shapes, movers and pause games |
+| `js/figures3d.js` | The 3D figures: loads the model, fixes the look's texture to the body, renders with WebGL |
+| `js/vendor/three-hide.js` | [three.js](https://threejs.org) r170 with its GLTF loader, bundled (MIT, licence alongside). Loads only when a 3D figure is picked |
+| `models/` | The 3D figures as small GLB files (textures and unused animations removed), with `CREDITS.txt` |
 | `js/tiles.js` | Preview pictures for the look tiles, as one embedded sprite |
 | `js/ui.js` | Controls, recording, saving, keys, theme and guide |
 | `js/family-eye.js` | The family eye key and menu |
@@ -89,6 +94,8 @@ HIDE follows the JAS.BLACK tools design kit:
 
 Motion only: the hidden shape and the background are filled with the same kind of noise, but the noise inside the shape moves a different way. Any single frame is uniform, so the shape exists only in the difference between frames.
 
+3D figures: the look's particles are drawn into one seamless texture. The ground shows it pinned to the screen; the animal shows the same texture fixed to its skin, read through the body's average pose, so as the legs move the noise moves with them. A paused frame is one even field.
+
 Magic eye: each row repeats a pattern, and the repeat distance shifts where the hidden shape is nearer. Your two eyes fuse neighbouring repeats and read the shift as depth.
 
 ## Browser support
@@ -99,4 +106,16 @@ Tested in Chrome, which encodes MP4 frame by frame with WebCodecs (Edge uses the
 
 MIT with the Commons Clause, see [LICENSE](LICENSE). You may use, copy, change and share HIDE, including for paid or commercial work made with it. You may not sell the tool itself, or a product or service built substantially on it, without written permission.
 
-The bundled fonts (SIL Open Font License) and mp4-muxer (MIT) keep their own licences, in `fonts/` and `js/vendor/`.
+The bundled fonts (SIL Open Font License), mp4-muxer (MIT) and three.js (MIT) keep their own licences, in `fonts/` and `js/vendor/`.
+
+### 3D model credits
+
+Horse, deer, stag, wolf, husky, Shiba Inu, fox, T. rex, raptor, duck-billed dinosaur, shark, dolphin, fish and runner are by [Quaternius](https://quaternius.com) (CC0). The others are used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and were changed for HIDE (textures and unused animations removed):
+
+- Tiger: "[Running Tiger](https://sketchfab.com/3d-models/running-tiger-fc2c7fd74dd04e39935803b884c77258)" by [Amil (francescolima74)](https://sketchfab.com/francescolima74)
+- Panther: "[Panther - red - animated](https://sketchfab.com/3d-models/panther-red-animated-5d7aec71bf1e4036a455824d57371585)" by [nolanfa](https://sketchfab.com/nolanfa)
+- Leopard: "[Leopard Animation Run](https://sketchfab.com/3d-models/leopard-animation-run-5a36868106f843d4a24d87334f1550fe)" by [GremorySaiyan](https://sketchfab.com/GremorySaiyan)
+- Rabbit: "[Rabbit Rigged](https://sketchfab.com/3d-models/rabbit-rigged-e7213589744d436b9d96e2dbb31198a5)" by [FourthGreen](https://sketchfab.com/FourthGreen)
+- Seagull: "[Low-Poly Seagull Animated](https://sketchfab.com/3d-models/low-poly-seagull-animated-bff3cd3d48e249e8b5afa7416c6c39f8)" by [Jamie McFarlane](https://sketchfab.com/jamiemcfarlane)
+
+Full list with sources: `models/CREDITS.txt`.

@@ -1,0 +1,5 @@
+import { WebGLRenderer, Scene, OrthographicCamera, Mesh, PlaneGeometry, ShaderMaterial, MeshBasicMaterial, AnimationMixer, Box3, Vector3, Vector2, Matrix4,
+  BufferGeometry, BufferAttribute, CanvasTexture, RepeatWrapping, NearestFilter, NoColorSpace, LinearSRGBColorSpace, DoubleSide, Group, LoopRepeat, MeshDepthMaterial, BasicDepthPacking, Color, WebGLRenderTarget } from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+window.HIDE3D = { THREE: { WebGLRenderer, Scene, OrthographicCamera, Mesh, PlaneGeometry, ShaderMaterial, MeshBasicMaterial, AnimationMixer, Box3, Vector3, Vector2, Matrix4,
+  BufferGeometry, BufferAttribute, CanvasTexture, RepeatWrapping, NearestFilter, NoColorSpace, LinearSRGBColorSpace, DoubleSide, Group, LoopRepeat, MeshDepthMaterial, BasicDepthPacking, Color, WebGLRenderTarget }, GLTFLoader };
