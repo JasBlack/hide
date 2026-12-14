@@ -27,11 +27,17 @@ og.png, favicons, icon-192/512.png, site.webmanifest, tool-icon-hide.png   link 
 
 Script order matters (index.html bottom): engine, figures, tiles, ui, family-eye, right-click-reset.
 
+CSS and JS links in index.html carry `?v=<first 8 of the file's md5>` so a new page never runs with cached old files (Pages caches for 10 minutes). After changing a CSS or JS file, re-stamp:
+
+```
+python3 -c "import hashlib,re;s=open('index.html').read();s=re.sub(r'(href|src)=\"((?:css|js)/[a-z0-9-]+\.(?:css|js))(?:\?v=[0-9a-f]+)?\"',lambda m:m.group(1)+'=\"'+m.group(2)+'?v='+hashlib.md5(open(m.group(2),'rb').read()).hexdigest()[:8]+'\"',s);open('index.html','w').write(s)"
+```
+
 ## Things to know
 
 - `window.HIDE_MUXER_URL` (set in index.html) points the muxer at the bundled copy; ui.js falls back to jsDelivr if it is unset.
 - Theme is kept in `localStorage` under `hide.v1.ui` ('light' / 'dark'); wrapped in try/catch.
-- Keys: space hold (freeze), O open, R record, M mode, G guide. The family eye isolates its own keys while focused.
+- Keys: space freezes (so does a tap or click on the picture, or the pause key in the top bar), O open, R record, M mode, G guide. There are no open or hold keys; files come in through source > your file or a drop on the stage. The family eye isolates its own keys while focused.
 - Movers draw a red "pause game" outline unless `outline: false` (and `flash: false` for the pause tiles). Turn both off when the hidden shape must stay secret.
 - Test hook: `window.__ghost` = { E (engine: E.p params, E.set(patch)), ui, applyLook(id), setFigure(id), loadArt(file), loadFont, sync(), setPlaying(bool), getTake() }. Uploading via `#file` sets `E.p.source = 'image'`.
 - The eye menu sign-up posts to jas.black/subscribe.php, which only answers `https://*.jas.black` origins.

@@ -56,10 +56,10 @@ button { cursor: pointer; }
 .key {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 12px;
   border-radius: var(--r-key); border: 1px solid var(--keyline); background: var(--key); color: var(--text); box-shadow: 0 2px 0 var(--keyshadow);
-  font: 500 10px/1 var(--font-ui); text-transform: uppercase; white-space: nowrap;
+  font: 500 10px/1 var(--font-ui); text-transform: none; white-space: nowrap;   /* lowercase, as in FAULT */
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-.top .key { height: 34px; text-transform: none; }   /* lowercase, as in FAULT */
+.top .key { height: 34px; }
 .key:hover:not(:disabled) { border-color: var(--muted); }
 .key:active { transform: translateY(1px); background: var(--keyon); box-shadow: 0 1px 0 var(--keyshadow), inset 0 1px 3px rgba(0, 0, 0, .25); }
 .key:disabled { opacity: .4; cursor: default; }
