@@ -16,27 +16,28 @@
   /* id, label, along = the axis the body runs along in the file, head = +1 or -1 (the end of that axis the head is
      on; 0 = find the head bone), acts = actions in the file, credit = shown under the figure for CC BY models */
   const ANIMALS = [
-    ['horse', 'horse', 'z', 0, ['run', 'walk']],
-    ['deer', 'deer', 'z', 0, ['run', 'walk']],
-    ['stag', 'stag', 'z', 0, ['run', 'walk']],
-    ['wolf', 'wolf', 'z', 0, ['run', 'walk']],
-    ['husky', 'husky', 'z', 0, ['run', 'walk']],
-    ['shiba', 'shiba inu', 'z', 0, ['run', 'walk']],
-    ['fox', 'fox', 'z', 0, ['run', 'walk']],
+    ['horse', 'horse', 'z', 0, ['run', 'walk', 'jump', 'kick', 'headbutt', 'eat', 'idle']],
+    ['deer', 'deer', 'z', 0, ['run', 'walk', 'jump', 'kick', 'headbutt', 'eat', 'idle']],
+    ['stag', 'stag', 'z', 0, ['run', 'walk', 'jump', 'kick', 'headbutt', 'eat', 'idle']],
+    ['wolf', 'wolf', 'z', 0, ['run', 'walk', 'jump', 'attack', 'eat', 'idle']],
+    ['husky', 'husky', 'z', 0, ['run', 'walk', 'jump', 'attack', 'eat', 'idle']],
+    ['shiba', 'shiba inu', 'z', 0, ['run', 'walk', 'jump', 'attack', 'eat', 'idle']],
+    ['fox', 'fox', 'z', 0, ['run', 'walk', 'jump', 'attack', 'eat', 'idle']],
     ['tiger', 'tiger', 'z', 0, ['run'], '"Running Tiger" by Amil, CC BY 4.0'],
-    ['panther', 'panther', 'x', 0, ['run', 'walk'], '"Panther - red - animated" by nolanfa, CC BY 4.0'],
+    ['panther', 'panther', 'x', 0, ['run', 'walk', 'sneak', 'jump', 'sit', 'idle'], '"Panther - red - animated" by nolanfa, CC BY 4.0'],
     ['leopard', 'leopard', 'x', 0, ['run'], '"Leopard Animation Run" by GremorySaiyan, CC BY 4.0'],
     ['rabbit', 'rabbit', 'z', 0, ['run'], '"Rabbit Rigged" by FourthGreen, CC BY 4.0'],
-    ['trex', 'T. rex', 'z', 0, ['run', 'walk']],
-    ['raptor', 'raptor', 'z', 0, ['run']],
-    ['parasaur', 'duck-billed dinosaur', 'z', 0, ['run']],
+    ['trex', 'T. rex', 'z', 0, ['run', 'walk', 'jump', 'attack', 'idle']],
+    ['raptor', 'raptor', 'z', 0, ['run', 'walk', 'jump', 'attack', 'idle']],
+    ['parasaur', 'duck-billed dinosaur', 'z', 0, ['run', 'walk', 'jump', 'attack', 'idle']],
     ['shark', 'shark', 'z', 1, ['run']],
     ['dolphin', 'dolphin', 'z', 1, ['run']],
     ['fish', 'fish', 'z', 1, ['run']],
     ['seagull', 'seagull', 'x', 1, ['run'], '"Low-Poly Seagull Animated" by Jamie McFarlane, CC BY 4.0'],
-    ['runner', 'runner', 'z', 1, ['run', 'jog', 'walk', 'dance', 'swim']]
+    ['runner', 'runner', 'z', 1, ['run', 'jog', 'walk', 'crouch', 'dance', 'punch', 'roll', 'swim', 'idle']]
   ];
-  const ACT_NAMES = { run: 'run', walk: 'walk', jog: 'jog', dance: 'dance', swim: 'swim' };
+  const ACT_NAMES = { run: 'run', walk: 'walk', jog: 'jog', dance: 'dance', swim: 'swim', jump: 'jump', kick: 'kick', headbutt: 'headbutt',
+    attack: 'attack', eat: 'eat', idle: 'stand still', sneak: 'sneak', sit: 'sit', crouch: 'crouch walk', punch: 'punch', roll: 'roll' };
   // swimmers and fliers sway and rise and fall a little as they go, so even a stiff body never sits still
   const SWIMMERS = { shark: 1, dolphin: 1, fish: 1, seagull: 1 };
   ANIMALS.forEach(function (a) {
@@ -333,6 +334,15 @@
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(S.cv, 0, 0, PW, PH);
     ctx.imageSmoothingEnabled = true;
+    if (p.reveal > 0) {
+      // "show the source": the body's depth (nearest white) laid over the noise, as the flat figures show their tones
+      const sz = cur.size, hd = 0.5 * (Math.abs(view.f.x) * sz.x + Math.abs(view.f.z) * sz.z) + 1e-3, dz = cur.root.position.dot(view.f), cam = S.cam;
+      cam.near = Math.max(0.01, view.D + dz - hd * 1.1); cam.far = view.D + dz + hd * 1.1; cam.updateProjectionMatrix();
+      S.scene.overrideMaterial = S.depthMat; S.r.clear(); S.r.render(S.scene, cam); S.scene.overrideMaterial = null;
+      ctx.globalAlpha = p.reveal; ctx.globalCompositeOperation = 'screen';
+      ctx.drawImage(S.cv, 0, 0, PW, PH);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    }
     return true;
   };
 

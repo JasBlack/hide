@@ -238,10 +238,10 @@
     if (f3) {
       const acts = f3.acts, sel = $('a3act');
       if (sel.dataset.fig !== p.figure) {
-        sel.textContent = ''; acts.forEach(function (a) { const o = document.createElement('option'); o.value = a; o.textContent = a; sel.appendChild(o); });
+        sel.textContent = ''; acts.forEach(function (a) { const o = document.createElement('option'); o.value = a; o.textContent = (window.MotionOnly.FIGURE_ACTS || {})[a] || a; sel.appendChild(o); });
         sel.dataset.fig = p.figure;
       }
-      sel.value = acts.indexOf(p.a3act) >= 0 ? p.a3act : acts[0]; sel.disabled = acts.length < 2;
+      sel.value = acts.indexOf(p.a3act) >= 0 ? p.a3act : acts[0]; $('a3actrow').hidden = acts.length < 2;   // one action only: nothing to choose
       $('a3credit').textContent = f3.credit ? 'Model: ' + f3.credit + '. Simplified for HIDE.' : ''; $('a3credit').hidden = !f3.credit;
       $('a3drift').closest('label').hidden = stereo; $('a3hint').hidden = stereo;
     }

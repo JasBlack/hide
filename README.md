@@ -9,7 +9,7 @@ HIDE is a free browser tool from [jas.black](https://jas.black) for making illus
 - **Noise:** the picture exists only while the noise moves. Pause it or screenshot it and every frame is plain noise.
 - **Magic eye:** an animated stereogram. Relax your eyes until the two dots become three and the picture lifts off the pattern.
 
-**3D figures:** eighteen animals and a runner (horse, wolf, husky, tiger, T. rex, shark, dolphin, seagull and more) gallop, swim or fly with the noise fixed to their bodies, so every leg carries its own patch of noise and the figure looks solid. Pick a gait, speed, angle and size, and let it run with the ground sliding past, on the spot, or across the frame. In magic eye mode they give their real depth.
+**3D figures:** eighteen animals and a runner (horse, wolf, husky, tiger, T. rex, shark, dolphin, seagull and more) gallop, swim or fly with the noise fixed to their bodies, so every leg carries its own patch of noise and the figure looks solid. Pick an action (most of them can also walk, jump, attack, eat or stand still), speed, angle and size, and let it run with the ground sliding past, on the spot, or across the frame. In magic eye mode they give their real depth.
 
 Drop in your own picture or video and size it, turn it or drag it into place. A file with a plain or see-through background (an icon, a logo, a product shot) is cut out automatically, so only the object is hidden.
 
@@ -94,7 +94,7 @@ HIDE follows the JAS.BLACK tools design kit:
 
 Motion only: the hidden shape and the background are filled with the same kind of noise, but the noise inside the shape moves a different way. Any single frame is uniform, so the shape exists only in the difference between frames.
 
-3D figures: the look's particles are drawn into one seamless texture. The ground shows it pinned to the screen; the animal shows the same texture fixed to its skin, read through the body's average pose, so as the legs move the noise moves with them. A paused frame is one even field.
+3D figures: the look's particles are drawn into one seamless texture. The ground shows it pinned to the screen; the animal shows the same texture fixed to its skin, read through the body's average pose, so as the legs move the noise moves with them. A paused frame is close to one even field, though a faint edge can show if you look hard.
 
 Magic eye: each row repeats a pattern, and the repeat distance shifts where the hidden shape is nearer. Your two eyes fuse neighbouring repeats and read the shift as depth.
 
