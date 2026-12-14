@@ -9,6 +9,8 @@ HIDE is a free browser tool from [jas.black](https://jas.black) for making illus
 - **Noise:** the picture exists only while the noise moves. Pause it or screenshot it and every frame is plain noise.
 - **Magic eye:** an animated stereogram. Relax your eyes until the two dots become three and the picture lifts off the pattern.
 
+Drop in your own picture or video and size it, turn it or drag it into place. A file with a plain or see-through background (an icon, a logo, a product shot) is cut out automatically, so only the object is hidden.
+
 Takes render frame by frame and save as MP4 (or WebM), ready for Instagram at 720 × 1280, or 1080 × 1920 with HD on. Everything runs in the browser and nothing is uploaded.
 
 Made by Jas Black. If you post something made with it, tag [@jas___black](https://instagram.com/jas___black).

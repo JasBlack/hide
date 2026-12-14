@@ -187,6 +187,7 @@
     puff: function (v) { return Math.round(v * 100) + '%'; },
     textsize: function (v) { return Math.round(v * 100) + '%'; },
     mscale: function (v) { return Math.round(v * 100) + '%'; },
+    cuttol: function (v) { return Math.round(v * 100) + '%'; },
     mrot: function (v) { return Math.round(v) + '°'; },
     titlesize: function (v) { return Math.round(v * 100) + '%'; },
     wordtime: function (v) { return v > 0 ? (+v).toFixed(1) + ' s' : 'auto'; },
@@ -223,6 +224,7 @@
     $('cleanrow').hidden = p.source !== 'image' && p.source !== 'video';
     $('placerow').hidden = p.source !== 'image' && p.source !== 'video';
     canvas.style.touchAction = $('placerow').hidden ? '' : 'none';
+    $('cuttolrow').hidden = $('cuthint').hidden = !p.cutout;
     if (document.activeElement !== $('figure')) $('figure').value = p.figure;
     $('state').textContent = ui.playing ? 'LIVE' : (stereo ? 'HELD \u00b7 a stereogram works paused too' : 'HELD \u00b7 this still holds no picture');
     $('textrow').hidden = p.source !== 'text'; $('wordtimerow').hidden = p.source !== 'text'; $('textsizerow').hidden = p.source !== 'text';
@@ -401,8 +403,11 @@
       if (mediaURL) URL.revokeObjectURL(mediaURL);
       if (E.media && E.media.tagName === 'VIDEO') E.media.pause();
       mediaURL = url; E.media = el;
-      E.set({ source: isVideo ? 'video' : 'image', levels: Math.max(3, E.p.levels), mscale: 1, mrot: 0, mx: 0, my: 0 }); sync();
-      say('Source loaded. Bright areas and dark areas now move differently. Try 3 to 5 tones. Clean up smooths grain and flicker.');
+      // a plain or see-through background (an icon, a logo, a product shot) is cut out straight away
+      const bg = E.mediaBg(0), cut = !isVideo && bg.flat;
+      E.set({ source: isVideo ? 'video' : 'image', levels: Math.max(3, E.p.levels), mscale: 1, mrot: 0, mx: 0, my: 0, cutout: cut }); sync();
+      say(cut ? 'Source loaded. It has a plain background, so only the object is hidden. Untick cut out background to keep the background.'
+        : 'Source loaded. Bright areas and dark areas now move differently. Try 3 to 5 tones. Clean up smooths grain and flicker.');
     }
     function failed() { URL.revokeObjectURL(url); say('This file would not decode here. MP4 (H.264), WebM, PNG and JPG work.', true); }
     if (isVideo) {

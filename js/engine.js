@@ -119,7 +119,7 @@
       ground: '#000000', balance: 0.5, invert: false, seed: 7, reveal: 0, hd: false, clean: 0.5,
       source: 'figure', figure: 'eye', text: 'JAS', decoyText: '', sway: 1, life: 0,
       mode: 'motion', repeat: 104, relief: 0.17, pattern: 'contour', pdrift: 0, guides: true, fresh: true, fat: 4, soft: 4, puff: 0.5, wordtime: 0, title: '', tscale: 1, textsize: 1, font: 'archivo', titlesize: 1, titlefont: 'inter', titlestyle: 'plain', accent: '#39ff88', outline: true, flash: true,
-      mscale: 1, mrot: 0, mx: 0, my: 0
+      mscale: 1, mrot: 0, mx: 0, my: 0, cutout: false, cuttol: 0.15
     };
     this.media = null;          // HTMLImageElement | HTMLVideoElement for image/video sources
     this.frame = 0;
@@ -309,16 +309,38 @@
       c.restore();
     } else if ((p.source === 'image' || p.source === 'video') && this.media) {
       const m = this.media, sw = m.videoWidth || m.naturalWidth || 1, sh = m.videoHeight || m.naturalHeight || 1;
-      // placement set by the user: size, turn (degrees) and offset (a share of the frame). At size 1 the turned
-      // picture still covers the whole frame; smaller leaves black ground around it.
+      // placement set by the user: size, turn (degrees) and offset (a share of the frame). At size 1 a whole picture,
+      // turned or not, still covers the frame; smaller leaves room around it.
       const rot = (+p.mrot || 0) * Math.PI / 180, cs = Math.abs(Math.cos(rot)), sn = Math.abs(Math.sin(rot));
       const bw = sw * cs + sh * sn, bh = sw * sn + sh * cs;
-      const k = Math.max(w / bw, h / bh) * Math.max(0.05, +p.mscale || 1) * (p.source === 'image' ? 1 + 0.08 * sway : 1);
+      // a cut-out object fits inside the frame at size 1, with room for the sway; a whole picture fills it
+      const k = (p.cutout ? 0.82 * Math.min(w / bw, h / bh) : Math.max(w / bw, h / bh)) * Math.max(0.05, +p.mscale || 1) * (p.source === 'image' ? 1 + 0.08 * sway : 1);
       const ox = p.source === 'image' ? sway * w * 0.03 * Math.sin(t * 0.8) : 0;
       const oy = p.source === 'image' ? sway * h * 0.03 * Math.sin(t * 1.1 + 1) : 0;
-      c.save(); c.translate(w / 2 + ox + (+p.mx || 0) * w, h / 2 + oy + (+p.my || 0) * h); if (rot) c.rotate(rot);
-      try { c.drawImage(m, -sw * k / 2, -sh * k / 2, sw * k, sh * k); } catch (e) { /* frame not ready */ }
-      c.restore();
+      const bg = this.mediaBg(t);
+      const place = function (x) { x.save(); x.translate(w / 2 + ox + (+p.mx || 0) * w, h / 2 + oy + (+p.my || 0) * h); if (rot) x.rotate(rot); try { x.drawImage(m, -sw * k / 2, -sh * k / 2, sw * k, sh * k); } catch (e) { /* frame not ready */ } x.restore(); };
+      if (!p.cutout) {
+        // the room around a smaller or turned picture takes the picture's own edge colour, so no box shows
+        c.fillStyle = bg.clear ? '#000' : 'rgb(' + bg.r + ',' + bg.g + ',' + bg.b + ')'; c.fillRect(0, 0, w, h);
+        place(c);
+      } else {
+        // cut out: whatever is close to the edge colour (or see-through) becomes ground; the object keeps its tones,
+        // flipped when it is mostly dark so it never sinks into the black ground
+        if (!this.cut || this.cut.width !== w || this.cut.height !== h) { this.cut = document.createElement('canvas'); this.cut.width = w; this.cut.height = h; this.cutx = this.cut.getContext('2d', { willReadFrequently: true }); }
+        const x = this.cutx; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); place(x);
+        const d = x.getImageData(0, 0, w, h).data, out = c.createImageData(w, h), o = out.data;
+        const tol = Math.max(0.01, +p.cuttol || 0.15) * 441, soft = 0.06 * 441, flip = bg.dark !== !!p.invert, br = bg.r, bgc = bg.g, bb = bg.b, clear = bg.clear;
+        for (let j = 0; j < d.length; j += 4) {
+          let keep = d[j + 3] / 255;
+          if (keep > 0 && !clear) {
+            const dr = d[j] - br, dg = d[j + 1] - bgc, db = d[j + 2] - bb, u = (Math.sqrt(dr * dr + dg * dg + db * db) - tol) / soft;
+            keep *= u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+          }
+          const L = (d[j] * 54 + d[j + 1] * 183 + d[j + 2] * 19) >> 8, v = keep * (flip ? 255 - L : L);
+          o[j] = o[j + 1] = o[j + 2] = v; o[j + 3] = 255;
+        }
+        c.putImageData(out, 0, 0);
+      }
     } else {
       const fig = Engine.FIGURES[p.figure] || Engine.FIGURES.eye;
       c.save();
@@ -326,14 +348,15 @@
       c.restore();
     }
     const data = c.getImageData(0, 0, w, h).data, lm = this.levelMap, K = p.levels;
+    const inv = this._inv = !!p.invert && !((p.source === 'image' || p.source === 'video') && this.media && p.cutout);
     const gamma = Math.log(0.5) / Math.log(Math.min(0.98, Math.max(0.02, p.balance)));
     const lut = this._lut || (this._lut = new Uint8Array(256)), lutC = this._lutC || (this._lutC = new Uint8Array(256));
-    if (this._lutKey !== K + '|' + p.balance + '|' + p.invert) {
+    if (this._lutKey !== K + '|' + p.balance + '|' + inv) {
       for (let v = 0; v < 256; v++) {
-        let l = Math.pow(v / 255, gamma); if (p.invert) l = 1 - l;
+        let l = Math.pow(v / 255, gamma); if (inv) l = 1 - l;
         lut[v] = Math.min(K - 1, Math.floor(l * K)); lutC[v] = Math.round(l * 255);
       }
-      this._lutKey = K + '|' + p.balance + '|' + p.invert;
+      this._lutKey = K + '|' + p.balance + '|' + inv;
     }
     if ((p.source === 'image' || p.source === 'video') && this.media && +p.clean > 0) { this.cleanSource(data, t); return; }
     const lumC = this.lum;
@@ -341,6 +364,34 @@
       const v = (data[j] * 54 + data[j + 1] * 183 + data[j + 2] * 19) >> 8;
       lm[i] = lut[v]; lumC[i] = lutC[v];
     }
+  };
+
+  // The colour round the edges of your file: the most common border colour (per-channel median of a small copy),
+  // whether the border is see-through, whether it is one plain colour, and whether the rest is mostly dark.
+  // Images are measured once; video twice a second.
+  Engine.prototype.mediaBg = function (t) {
+    const m = this.media; if (!m) return { r: 0, g: 0, b: 0, clear: true, flat: false, dark: false };
+    const key = (m.currentSrc || m.src) + '|' + (m.tagName === 'VIDEO' ? Math.floor(m.currentTime * 2) : 0);
+    if (this._bgKey === key && this._bg) return this._bg;
+    const N = 96, cv = this._bgc || (this._bgc = document.createElement('canvas')); cv.width = cv.height = N;
+    const x = cv.getContext('2d', { willReadFrequently: true }); x.clearRect(0, 0, N, N);
+    try { x.drawImage(m, 0, 0, N, N); } catch (e) { return this._bg || { r: 0, g: 0, b: 0, clear: true, flat: false, dark: false }; }
+    const d = x.getImageData(0, 0, N, N).data, R = [], G = [], B = [], A = [];
+    for (let y = 0; y < N; y++) for (let xx = 0; xx < N; xx++) {
+      if (y > 1 && y < N - 2 && xx > 1 && xx < N - 2) continue;
+      const j = (y * N + xx) * 4; A.push(d[j + 3]); if (d[j + 3] >= 128) { R.push(d[j]); G.push(d[j + 1]); B.push(d[j + 2]); }
+    }
+    const med = function (a) { if (!a.length) return 0; a.sort(function (u, v) { return u - v; }); return a[a.length >> 1]; };
+    const clear = med(A.slice()) < 128, r = med(R), g = med(G), b = med(B);
+    let near = 0, objL = 0, objN = 0;
+    for (let i = 0; i < R.length; i++) if (Math.hypot(R[i] - r, G[i] - g, B[i] - b) < 0.12 * 441) near++;
+    for (let j = 0; j < d.length; j += 4) {
+      const obj = clear ? d[j + 3] >= 128 : Math.hypot(d[j] - r, d[j + 1] - g, d[j + 2] - b) > 0.25 * 441;
+      if (obj) { objL += (d[j] * 54 + d[j + 1] * 183 + d[j + 2] * 19) >> 8; objN++; }
+    }
+    const flat = clear || (R.length > 0 && near / R.length > 0.85);
+    this._bgKey = key; this._bg = { r: r, g: g, b: b, clear: clear, flat: flat, dark: objN > 0 && objL / objN < 90 };
+    return this._bg;
   };
 
   // Box blur for the clean-up: the same result as boxBlur (edges repeat), written to run every frame. Rows slide a
@@ -439,7 +490,7 @@
     for (let i = 0; i <= LN; i++) {
       const z = i / LN; let j = 0; while (j < K - 1 && z > thr[j]) j++;
       const z0 = j === 0 ? 0 : thr[j - 1], z1 = j === K - 1 ? 1 : thr[j];
-      let l = Math.pow(Math.min(1, (j + (z1 > z0 ? (z - z0) / (z1 - z0) : 0.5)) / K), gamma); if (p.invert) l = 1 - l;
+      let l = Math.pow(Math.min(1, (j + (z1 > z0 ? (z - z0) / (z1 - z0) : 0.5)) / K), gamma); if (this._inv) l = 1 - l;
       lutQ[i] = l * K;
     }
     // 5. cut into tones, with hysteresis: a pixel keeps its tone until the picture has clearly left it

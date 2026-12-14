@@ -117,6 +117,10 @@
         <div class="ctl" id="wordtimerow"><label for="wordtime">seconds per word</label><output id="wordtime-o"></output>
           <input type="range" id="wordtime" data-p="wordtime" min="0" max="5" step="0.5"></div>
         <div id="placerow">
+          <label class="check"><input type="checkbox" id="cutout" data-p="cutout"> cut out background</label>
+          <div class="ctl" id="cuttolrow"><label for="cuttol">background tolerance</label><output id="cuttol-o"></output>
+            <input type="range" id="cuttol" data-p="cuttol" min="0.02" max="0.6" step="0.01"></div>
+          <p class="hint" id="cuthint">Drops the colour round the edges and keeps the object. A dark object is flipped light so it shows; swap figure and ground flips it back.</p>
           <div class="ctl"><label for="mscale">size</label><output id="mscale-o"></output>
             <input type="range" id="mscale" data-p="mscale" min="0.3" max="3" step="0.05"></div>
           <div class="ctl"><label for="mrot">turn</label><output id="mrot-o"></output>
@@ -302,10 +306,10 @@
     <p class="g-small">Everything runs in your browser and nothing is uploaded.</p>
   </dialog>
 </div>
-<script src="js/engine.js?v=0dab87ef"></script>
+<script src="js/engine.js?v=fe63bac9"></script>
 <script src="js/figures.js?v=9cf64211"></script>
 <script src="js/tiles.js?v=c176dcfc"></script>
-<script src="js/ui.js?v=774b4fab"></script>
+<script src="js/ui.js?v=c94710ca"></script>
 <script src="js/family-eye.js?v=60820094"></script>
 <script src="js/right-click-reset.js?v=7ffb052b"></script>
 </body>
